@@ -51,8 +51,11 @@ const Grades = () => {
     let totalPoints = 0, totalCredits = 0;
     semesterGrades.forEach(g => {
       if (!g.semesterGrade?.isFinalized) return;
-      totalPoints  += g.semesterGrade.gradePoint * (g.course?.credits || 0);
-      totalCredits += g.course?.credits || 0;
+      const gp  = Number(g.semesterGrade.gradePoint ?? 0);
+      const cr  = Number(g.course?.credits ?? 0);
+      if (!cr) return;
+      totalPoints  += gp * cr;
+      totalCredits += cr;
     });
     return totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : '—';
   };
@@ -85,7 +88,7 @@ const Grades = () => {
         <div className="gpa-display">
           <div className="gpa-main">
             <span className="gpa-label">{t('grades.cumulativeGPA')}</span>
-            <span className="gpa-value">{gpaData.gpa.toFixed(2)}</span>
+            <span className="gpa-value">{(gpaData.gpa ?? 0).toFixed(2)}</span>
             <span className="gpa-scale">/ 4.0</span>
           </div>
           <div className="gpa-info">
@@ -170,7 +173,7 @@ const Grades = () => {
                                   : <span style={{ color:'#94a3b8', fontSize:12 }}>N/A</span>}
                               </td>
                               <td style={{ fontWeight:700 }}>
-                                {sg.totalScore != null ? `${sg.totalScore.toFixed(1)}/100` : '—'}
+                                {sg.totalScore != null ? `${Number(sg.totalScore).toFixed(1)}/100` : '—'}
                               </td>
                               <td>
                                 {finalized
@@ -179,7 +182,7 @@ const Grades = () => {
                                 {g.isRetake && sg.grade && sg.grade !== 'F' && <span className="retake-cap-note">⚠ max 83</span>}
                               </td>
                               <td className="grade-point-cell" style={!finalized ? { color:'#94a3b8' } : {}}>
-                                {finalized ? sg.gradePoint?.toFixed(2) : '—'}
+                                {finalized ? (sg.gradePoint != null ? Number(sg.gradePoint).toFixed(2) : '—') : '—'}
                               </td>
                             </tr>
                           );
