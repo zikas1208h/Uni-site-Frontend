@@ -64,7 +64,7 @@ const Courses = () => {
         alert(
           `Successfully enrolled in ${courseDetails.courseName}!\n\n` +
           `📚 Course Credits: ${courseDetails.credits}\n` +
-          `📊 Your CGPA: ${creditStatus.cgpa.toFixed(2)}\n` +
+          `📊 Your CGPA: ${(creditStatus.cgpa ?? 0).toFixed(2)}\n` +
           `⚡ Credit Limit: ${creditStatus.creditLimit} hours\n` +
           `✅ Current Enrolled: ${creditStatus.currentCredits} hours\n` +
           `📈 Remaining: ${creditStatus.remaining} hours`
@@ -81,7 +81,7 @@ const Courses = () => {
       } else if (error.response?.data?.details) {
         const d = error.response.data.details;
         alert(`❌ ${error.response.data.message}\n\n` +
-          `📊 Your CGPA: ${d.cgpa.toFixed(2)}\n` +
+          `📊 Your CGPA: ${(d.cgpa ?? 0).toFixed(2)}\n` +
           `⚡ Credit Limit: ${d.creditLimit} hours\n` +
           `📚 Currently Enrolled: ${d.currentCredits} hours\n` +
           `❗ This Course: ${d.courseCredits} hours\n` +

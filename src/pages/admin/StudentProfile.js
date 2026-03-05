@@ -84,7 +84,7 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
     doc.setFillColor(248, 250, 252); doc.setDrawColor(226, 232, 240);
     doc.roundedRect(bx, by, colW, 44, 4, 4, 'FD');
     doc.setFontSize(28); doc.setFont('helvetica', 'bold'); doc.setTextColor(...rgbCgpa);
-    doc.text(cgpa.toFixed(2), bx + colW / 2, by + 18, { align: 'center' });
+    doc.text((cgpa ?? 0).toFixed(2), bx + colW / 2, by + 18, { align: 'center' });
     doc.setFontSize(9); doc.setFont('helvetica', 'normal'); doc.setTextColor(100, 116, 139);
     doc.text('CGPA / 4.0', bx + colW / 2, by + 26, { align: 'center' });
     doc.setFontSize(9); doc.setFont('helvetica', 'bold'); doc.setTextColor(...rgbCgpa);
@@ -124,24 +124,24 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
 
     for (const [term, termGrades] of Object.entries(byTerm)) {
       if (y > 240) { doc.addPage(); y = 15; }
-      const avg = termGrades.reduce((s, g) => s + g.gradePoint, 0) / termGrades.length;
+      const avg = termGrades.reduce((s, g) => s + (g.semesterGrade?.gradePoint ?? 0), 0) / termGrades.length;
       doc.setFillColor(51, 65, 85); doc.roundedRect(14, y, W - 28, 7, 1, 1, 'F');
       doc.setTextColor(255, 255, 255); doc.setFontSize(8); doc.setFont('helvetica', 'bold');
-      doc.text(`${term}   —   Semester GPA: ${avg.toFixed(2)}`, 18, y + 4.8);
+      doc.text(`${term}   —   Semester GPA: ${(avg ?? 0).toFixed(2)}`, 18, y + 4.8);
       y += 9;
 
       autoTable(doc, {
         startY: y,
-        head: [['Code', 'Course Name', 'Credits', 'Quiz', 'Assignment', 'Final', 'Grade', 'GPA Points']],
+        head: [['Code', 'Course Name', 'Credits', 'Final', 'Practical', 'Total', 'Grade', 'GPA Points']],
         body: termGrades.map(g => [
           g.course?.courseCode || '—',
           (g.course?.courseName || '—') + (g.isRetake ? ' ↩' : ''),
           g.course?.credits || '—',
-          g.quizScore != null ? g.quizScore : '—',
-          g.assignmentScore != null ? g.assignmentScore : '—',
-          g.finalScore != null ? g.finalScore : '—',
-          g.grade,
-          g.gradePoint.toFixed(2),
+          g.semesterGrade?.finalScore != null ? g.semesterGrade.finalScore : '—',
+          g.semesterGrade?.practicalScore != null ? g.semesterGrade.practicalScore : '—',
+          g.semesterGrade?.totalScore != null ? Number(g.semesterGrade.totalScore).toFixed(1) : '—',
+          g.semesterGrade?.grade || '—',
+          g.semesterGrade?.gradePoint != null ? Number(g.semesterGrade.gradePoint).toFixed(2) : '—',
         ]),
         theme: 'grid',
         styles: { fontSize: 7.5, cellPadding: 2.5, textColor: [30, 41, 59] },
@@ -161,7 +161,7 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
     if (y > 260) { doc.addPage(); y = 15; }
     doc.setFillColor(30, 41, 59); doc.roundedRect(14, y, W - 28, 10, 2, 2, 'F');
     doc.setTextColor(255, 255, 255); doc.setFontSize(10); doc.setFont('helvetica', 'bold');
-    doc.text(`Cumulative GPA (CGPA): ${cgpa.toFixed(2)}  —  ${getCgpaLabel(cgpa)}`, W / 2, y + 6.5, { align: 'center' });
+    doc.text(`Cumulative GPA (CGPA): ${(cgpa ?? 0).toFixed(2)}  —  ${getCgpaLabel(cgpa)}`, W / 2, y + 6.5, { align: 'center' });
     y += 16;
   }
 
@@ -237,7 +237,7 @@ const generateStudentExcel = async (sections, student, gradesData) => {
       ['Major',       student.major || '—'],
       ['Year',        student.year ? `Year ${student.year}` : '—'],
       ['Group',       student.lectureGroup ? `Group ${student.lectureGroup} — Section ${student.section}` : '—'],
-      ['CGPA',        +cgpa.toFixed(2)],
+      ['CGPA',        +(cgpa ?? 0).toFixed(2)],
       ['Standing',    getCgpaLabel(cgpa)],
       ['Enrolled Courses', enrolled.length],
       ['Total Credits', totalCredits],
@@ -251,34 +251,33 @@ const generateStudentExcel = async (sections, student, gradesData) => {
   // ── Grades sheet — full detail ───────────────────────────────────────────
   if (sections.grades && grades.length > 0) {
     const passGP = 1.0;
-    const passCount = grades.filter(g => g.gradePoint >= passGP).length;
+    const passCount = grades.filter(g => (g.semesterGrade?.gradePoint ?? 0) >= passGP).length;
     const failCount = grades.length - passCount;
     const totalCreditsAttempted = grades.reduce((s, g) => s + (g.course?.credits || 0), 0);
-    const totalCreditsEarned    = grades.filter(g => g.gradePoint >= passGP).reduce((s, g) => s + (g.course?.credits || 0), 0);
+    const totalCreditsEarned    = grades.filter(g => (g.semesterGrade?.gradePoint ?? 0) >= passGP).reduce((s, g) => s + (g.course?.credits || 0), 0);
 
     const calcTotal = (g) => {
-      const q = g.quizScore != null ? Number(g.quizScore) : null;
-      const a = g.assignmentScore != null ? Number(g.assignmentScore) : null;
-      const f = g.finalScore != null ? Number(g.finalScore) : null;
-      if (q == null && a == null && f == null) return '—';
-      return +((q||0)+(a||0)+(f||0)).toFixed(1);
+      const t = g.semesterGrade?.totalScore;
+      return t != null ? +Number(t).toFixed(1) : '—';
     };
 
     const gradesHeader = [
       'Semester', 'Year', 'Course Code', 'Course Name', 'Major', 'Course Year', 'Sem No.',
       'Credits', 'Instructor',
-      'Quiz Score', 'Assignment Score', 'Final Score', 'Total (/100)',
+      'Final Score', 'Practical Score', 'Total (/100)',
       'Letter Grade', 'GPA Points', 'Weighted Points', 'Status', 'Retake'
     ];
     const gradesRows = [
       [`HNU University Portal — Grade Record: ${student.firstName} ${student.lastName} (${student.studentId || ''})`],
-      [`CGPA: ${cgpa.toFixed(2)}  |  Pass: ${passCount}  |  Fail: ${failCount}  |  Credits Earned: ${totalCreditsEarned}/${totalCreditsAttempted}  |  Generated: ${now}`],
+      [`CGPA: ${(cgpa ?? 0).toFixed(2)}  |  Pass: ${passCount}  |  Fail: ${failCount}  |  Credits Earned: ${totalCreditsEarned}/${totalCreditsAttempted}  |  Generated: ${now}`],
       [],
       gradesHeader,
       ...grades.map(g => {
+        const sg       = g.semesterGrade || {};
         const credits  = g.course?.credits || 0;
-        const weighted = +(g.gradePoint * credits).toFixed(2);
-        const status   = g.gradePoint >= passGP ? 'PASS' : 'FAIL';
+        const gp       = sg.gradePoint ?? 0;
+        const weighted = +(gp * credits).toFixed(2);
+        const status   = gp >= passGP ? 'PASS' : 'FAIL';
         return [
           g.semester || '—',
           g.year || '—',
@@ -289,19 +288,18 @@ const generateStudentExcel = async (sections, student, gradesData) => {
           g.course?.semester || '—',
           credits,
           g.course?.instructor || '—',
-          g.quizScore != null ? +g.quizScore : '—',
-          g.assignmentScore != null ? +g.assignmentScore : '—',
-          g.finalScore != null ? +g.finalScore : '—',
+          sg.finalScore != null ? +sg.finalScore : '—',
+          sg.practicalScore != null ? +sg.practicalScore : '—',
           calcTotal(g),
-          g.grade || '—',
-          +g.gradePoint.toFixed(2),
+          sg.grade || '—',
+          +Number(gp).toFixed(2),
           weighted,
           status,
           g.isRetake ? 'Yes' : 'No',
         ];
       }),
       [],
-      ['', '', '', '', '', '', '', '', '', '', '', '', '', 'CGPA →', +cgpa.toFixed(2), '', '', ''],
+      ['', '', '', '', '', '', '', '', '', '', '', '', 'CGPA →', +(cgpa ?? 0).toFixed(2), '', '', ''],
     ];
     const ws = XLSX.utils.aoa_to_sheet(gradesRows);
     ws['!cols'] = [
@@ -675,14 +673,14 @@ const StudentProfile = () => {
                     <div key={g._id} className="sp-table-row">
                       <span>{g.course?.courseName||'N/A'}</span>
                       <span className="sp-course-code-badge">{g.course?.courseCode||'N/A'}</span>
-                      <span className="sp-grade-badge" style={{color:getCgpaColor(g.gradePoint)}}>{g.grade}</span>
-                      <span>{g.gradePoint.toFixed(1)}</span>
+                      <span className="sp-grade-badge" style={{color:getCgpaColor(g.semesterGrade?.gradePoint)}}>{g.semesterGrade?.grade || '—'}</span>
+                      <span>{g.semesterGrade?.gradePoint != null ? Number(g.semesterGrade.gradePoint).toFixed(1) : '—'}</span>
                     </div>
                   ))}
                   <div className="sp-table-footer">
                     <span>Semester Average</span><span></span><span></span>
-                    <span style={{color:getCgpaColor(semGrades.reduce((s,g)=>s+g.gradePoint,0)/semGrades.length)}}>
-                      {(semGrades.reduce((s,g)=>s+g.gradePoint,0)/semGrades.length).toFixed(2)}
+                    <span style={{color:getCgpaColor(semGrades.reduce((s,g)=>s+(g.semesterGrade?.gradePoint??0),0)/semGrades.length)}}>
+                      {(semGrades.reduce((s,g)=>s+(g.semesterGrade?.gradePoint??0),0)/semGrades.length).toFixed(2)}
                     </span>
                   </div>
                 </div>

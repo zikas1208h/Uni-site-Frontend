@@ -220,7 +220,7 @@ const Profile = () => {
             <span className="profile-info-icon">⭐</span>
             <div>
               <p className="profile-info-label">{t('profile.role') === 'Role' ? 'CGPA' : t('dashboard.cgpa')}</p>
-              <p className="profile-info-value" style={{ color: getGpaColor(gpaData.gpa) }}>{gpaData.gpa.toFixed(2)} / 4.0</p>
+              <p className="profile-info-value" style={{ color: getGpaColor(gpaData.gpa) }}>{(gpaData.gpa ?? 0).toFixed(2)} / 4.0</p>
             </div>
           </div>
         </div>
@@ -228,7 +228,7 @@ const Profile = () => {
         {/* GPA Display */}
         <div className="profile-gpa-section">
           <div className="profile-gpa-circle" style={{ '--gpa-color': getGpaColor(gpaData.gpa) }}>
-            <span className="profile-gpa-value">{gpaData.gpa.toFixed(2)}</span>
+            <span className="profile-gpa-value">{(gpaData.gpa ?? 0).toFixed(2)}</span>
             <span className="profile-gpa-label">CGPA</span>
           </div>
           <div className="profile-gpa-info">

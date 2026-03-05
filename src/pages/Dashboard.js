@@ -63,7 +63,7 @@ const Dashboard = () => {
       <div className="stats-grid">
         <div className="stat-card gpa-card">
           <h3>{t('dashboard.currentCGPA')}</h3>
-          <div className="stat-value">{gpaData.gpa.toFixed(2)}</div>
+          <div className="stat-value">{(gpaData.gpa ?? 0).toFixed(2)}</div>
           <p className="stat-label">{t('dashboard.outOf')}</p>
         </div>
         <div className="stat-card">
