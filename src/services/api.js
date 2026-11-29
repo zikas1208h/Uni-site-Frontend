@@ -1,12 +1,12 @@
 import axios from 'axios';
 
 const rawApiUrl =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ??
-  (typeof process !== 'undefined' && process.env?.REACT_APP_API_URL);
+  (typeof import.meta !== 'undefined' ? import.meta.env?.VITE_API_URL : undefined) ??
+  (typeof process !== 'undefined' ? process.env?.REACT_APP_API_URL : undefined);
 
 export const API_URL =
-  rawApiUrl !== undefined && rawApiUrl !== ''
-    ? rawApiUrl.replace(/\/+$/, '')
+  typeof rawApiUrl === 'string' && rawApiUrl.trim() !== ''
+    ? rawApiUrl.trim().replace(/\/+$/, '')
     : (typeof window !== 'undefined' &&
         window.location.hostname !== 'localhost' &&
         window.location.hostname !== '127.0.0.1'
