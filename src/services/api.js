@@ -1,9 +1,17 @@
 import axios from 'axios';
 
+const rawApiUrl =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ??
+  (typeof process !== 'undefined' && process.env?.REACT_APP_API_URL);
+
 export const API_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
-  (typeof process !== 'undefined' && process.env?.REACT_APP_API_URL) ||
-  'http://localhost:5000';
+  rawApiUrl !== undefined && rawApiUrl !== ''
+    ? rawApiUrl.replace(/\/+$/, '')
+    : (typeof window !== 'undefined' &&
+        window.location.hostname !== 'localhost' &&
+        window.location.hostname !== '127.0.0.1'
+        ? ''
+        : 'http://localhost:5000');
 
 let inMemoryAccessToken = null;
 try {
