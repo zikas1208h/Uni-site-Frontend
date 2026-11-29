@@ -110,7 +110,7 @@ const ForgotPassword = () => {
                 autoComplete="email"
               />
             </div>
-            <button type="submit" className="btn-login" disabled={loading}>
+            <button type="submit" className="login-submit-btn" disabled={loading}>
               {loading ? t('forgotPw.sending') : t('forgotPw.sendCode')}
             </button>
           </form>
@@ -163,7 +163,7 @@ const ForgotPassword = () => {
                 autoComplete="new-password"
               />
             </div>
-            <button type="submit" className="btn-login" disabled={loading}>
+            <button type="submit" className="login-submit-btn" disabled={loading}>
               {loading ? t('forgotPw.resetting') : t('forgotPw.resetBtn')}
             </button>
           </form>

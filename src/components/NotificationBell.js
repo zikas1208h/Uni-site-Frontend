@@ -160,6 +160,13 @@ const NotificationBell = () => {
           signal: controller.signal,
         });
 
+        if (res.status === 204 || res.headers.get('x-realtime-mode') === 'polling') {
+          cancelled = true;
+          streamLiveRef.current = false;
+          setLiveConnected(false);
+          return;
+        }
+
         if (res.status === 401) {
           if (!refreshedOnce && typeof refreshAccessToken === 'function') {
             refreshedOnce = true;

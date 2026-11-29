@@ -3,8 +3,64 @@
   justify-content: center;
   align-items: center;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: clip;
   padding: 32px 20px;
   position: relative;
+}
+
+.auth-floating-controls {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 50;
+}
+
+body.rtl .auth-floating-controls {
+  right: auto;
+  left: 24px;
+}
+
+.auth-theme-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.auth-theme-btn:hover {
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.register-box .error-message {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+body.dark-mode .register-box .error-message {
+  background: rgba(248, 113, 113, 0.12);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.3);
 }
 
 .register-box {
@@ -16,6 +72,8 @@
   box-shadow: var(--shadow-xl);
   width: 100%;
   max-width: 780px;
+  min-width: 0;
+  box-sizing: border-box;
   border: 1px solid var(--border-color);
   position: relative;
   z-index: 1;
@@ -72,7 +130,7 @@
 
 .form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 18px;
   margin-bottom: 4px;
 }
@@ -81,6 +139,7 @@
   display: flex;
   flex-direction: column;
   margin-bottom: 16px;
+  min-width: 0;
 }
 
 .register-box .form-group label {
@@ -94,6 +153,10 @@
 
 .register-box .form-group input,
 .register-box .form-group select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 13px 16px;
   border: 1.5px solid var(--border-color);
   border-radius: 12px;
@@ -169,13 +232,26 @@
     padding-top: 72px;
     align-items: flex-start;
   }
+  .auth-floating-controls {
+    top: 14px;
+    right: 16px;
+  }
+  body.rtl .auth-floating-controls {
+    right: auto;
+    left: 16px;
+  }
   .register-box {
     padding: 28px 20px;
     border-radius: 20px;
+    max-width: 100%;
   }
   .form-row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+  .register-box .form-group input,
+  .register-box .form-group select {
+    font-size: 16px;
   }
   .register-logo-img { height: 58px; width: 58px; }
   .register-box h2 { font-size: 22px; }
