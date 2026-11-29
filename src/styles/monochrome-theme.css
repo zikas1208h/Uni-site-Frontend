@@ -80,3 +80,59 @@ body.dark-mode .report-modal {
   background: #0d0d0d;
   border: 1px solid #2a2a2a;
 }
+
+/* Harmonize legacy indigo/blue accents across all admin pages into pure monochrome */
+body .mode-btn.active,
+body .rp-btn-primary,
+body .rp-year-toggle.on,
+body .sc-btn--primary,
+body .sc-pill--active,
+body .sc-day-btn.active,
+body .vs-btn--active,
+body .vs-btn--force,
+body .vs-view-toggle button.active,
+body .sp-btn-save,
+body .report-generate,
+body .report-option-check.on,
+body .gs-tab.active,
+body .ms-ct-card.selected .ms-ct-check {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-color) !important;
+  border-color: var(--btn-primary-bg) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+body .sc-tab.active,
+body .vs-tab.active {
+  color: var(--text-primary) !important;
+  border-bottom-color: var(--text-primary) !important;
+  background: var(--hover-bg) !important;
+}
+
+body .sc-course-code,
+body .vs-chip--filter,
+body .vs-pill--staff,
+body .vs-pill--group,
+body .ms-ct-code,
+body .ms-ct-check,
+body .sp-remove-code {
+  color: var(--text-primary) !important;
+  background: var(--bg-tertiary) !important;
+  border-color: var(--border-color) !important;
+}
+
+body .ma-spinner,
+body .sc-spinner,
+body .vs-spinner,
+body .import-spinner {
+  border-top-color: var(--text-primary) !important;
+}
+
+body .gs-kpi,
+body.dark-mode .gs-kpi {
+  border-top-color: var(--border-strong) !important;
+}
+
+body.dark-mode .gs-kpi {
+  background: #141414;
+}

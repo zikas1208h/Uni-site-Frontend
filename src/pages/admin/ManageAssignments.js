@@ -333,7 +333,12 @@ const ManageAssignments = () => {
     <div className="ma-page">
       <div className="ma-header">
         <div>
-          <h1>{activeTab === 'quizzes' ? t('manageAssignments.quizzesTitle') : t('manageAssignments.title')}</h1>
+          <h1>
+            <span className="ma-title-wrap">
+              <Icon name={activeTab === 'quizzes' ? 'clock' : 'assignments'} size={24} />
+              {activeTab === 'quizzes' ? t('manageAssignments.quizzesTitle') : t('manageAssignments.title')}
+            </span>
+          </h1>
           <p>{activeTab === 'quizzes'
             ? t('manageAssignments.quizzesSub')
             : t('manageAssignments.subtitle')}</p>
@@ -344,7 +349,10 @@ const ManageAssignments = () => {
               {t('manageAssignments.createTimedQuiz')}
             </button>
           )}
-          <button className="ma-btn-create" onClick={openCreate}>
+          <button
+            className={activeTab === 'quizzes' ? 'ma-btn-create ma-btn-create--secondary' : 'ma-btn-create'}
+            onClick={openCreate}
+          >
             {activeTab === 'quizzes' ? t('manageAssignments.announceQuiz') : t('manageAssignments.newAssign')}
           </button>
         </div>
@@ -354,15 +362,17 @@ const ManageAssignments = () => {
       <div className="grade-mode-toggle" style={{ marginBottom: 16 }}>
         <button className={`mode-btn ${activeTab === 'assignments' ? 'active' : ''}`}
           onClick={() => { setActiveTab('assignments'); setShowForm(false); resetForm('assignments'); }}>
-          {t('manageAssignments.tabAssignments')}
-          <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
+          <Icon name="assignments" size={15} />
+          <span>{t('manageAssignments.tabAssignments')}</span>
+          <span className="ma-tab-count">
             {assignments.filter(a => a.examType !== 'quiz').length}
           </span>
         </button>
         <button className={`mode-btn ${activeTab === 'quizzes' ? 'active' : ''}`}
           onClick={() => { setActiveTab('quizzes'); setShowForm(false); resetForm('quizzes'); }}>
-          {t('manageAssignments.tabQuizzes')}
-          <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
+          <Icon name="clock" size={15} />
+          <span>{t('manageAssignments.tabQuizzes')}</span>
+          <span className="ma-tab-count">
             {assignments.filter(a => a.examType === 'quiz').length + staffQuizzes.length}
           </span>
         </button>
