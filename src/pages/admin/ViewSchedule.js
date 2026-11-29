@@ -18,17 +18,17 @@ import './ViewSchedule.css';
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
 
 const TYPE_STYLE = {
-  lecture: { bg: '#6366f115', border: '#6366f140', color: '#6366f1', icon: '🎓', labelKey: 'schedule.lecture' },
-  section: { bg: '#22c55e15', border: '#22c55e40', color: '#22c55e', icon: '📋', labelKey: 'schedule.section' },
-  lab:     { bg: '#f59e0b15', border: '#f59e0b40', color: '#f59e0b', icon: '🔬', labelKey: 'schedule.lab'     },
+  lecture: { bg: '#6366f115', border: '#6366f140', color: '#6366f1', icon: '', labelKey: 'schedule.lecture' },
+  section: { bg: '#22c55e15', border: '#22c55e40', color: '#22c55e', icon: '', labelKey: 'schedule.section' },
+  lab:     { bg: '#f59e0b15', border: '#f59e0b40', color: '#f59e0b', icon: '', labelKey: 'schedule.lab'     },
 };
 
 const VENUE_ICON = (v = '') => {
   const l = (v || '').toLowerCase();
-  if (l.includes('amph'))  return '🏛️';
-  if (l.includes('lab'))   return '🔬';
-  if (l.includes('room'))  return '🚪';
-  return '📍';
+  if (l.includes('amph'))  return '';
+  if (l.includes('lab'))   return '';
+  if (l.includes('room'))  return '';
+  return '';
 };
 
 const VENUE_COLOR = (type) => {
@@ -295,7 +295,7 @@ const ViewSchedule = () => {
             {/* Staff */}
             {slot.staffName && (
               <span className={`vs-pill ${mine ? 'vs-pill--mine' : 'vs-pill--staff'}`}>
-                {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}{mine ? ` ${t('viewSchedule.youTag')}` : ''}
+                {slot.staffRole === 'doctor' ? '' : ''} {slot.staffName}{mine ? ` ${t('viewSchedule.youTag')}` : ''}
               </span>
             )}
           </div>
@@ -344,12 +344,12 @@ const ViewSchedule = () => {
               <button className="vs-btn vs-btn--excel"
                 onClick={() => handleExport('excel', filtered, 'Master Schedule', `${master.semester} ${master.year} · ${filtered.length} slots`, 'HNU_MasterSchedule')}
                 disabled={!!exporting}>
-                {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
+                {exporting?.type === 'excel' ? '⏳' : ''} {t('common.excel')}
               </button>
               <button className="vs-btn vs-btn--pdf"
                 onClick={() => handleExport('pdf', filtered, 'Master Schedule', `${master.semester} ${master.year} · ${filtered.length} slots`, 'HNU_MasterSchedule')}
                 disabled={!!exporting}>
-                {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
+                {exporting?.type === 'pdf' ? '⏳' : ''} {t('common.pdf')}
               </button>
             </>
           )}
@@ -389,7 +389,7 @@ const ViewSchedule = () => {
         <>
           {!master ? (
             <div className="vs-empty">
-              <span>📅</span>
+              
               <h3>{t('viewSchedule.noMasterTitle')}</h3>
               <p>{t('viewSchedule.noMasterSub')}</p>
             </div>
@@ -458,7 +458,7 @@ const ViewSchedule = () => {
               </div>
 
               {filtered.length === 0 ? (
-                <div className="vs-empty"><span>🔍</span><h3>{t('viewSchedule.noMatch')}</h3></div>
+                <div className="vs-empty"><h3>{t('viewSchedule.noMatch')}</h3></div>
               ) : view === 'week' ? (
                 <div className="vs-week">
                   {DAYS.filter(d => byDay[d]?.length > 0).map(day => (
@@ -541,7 +541,7 @@ const ViewSchedule = () => {
             <>
               <div className="vs-group-header">
                 <div className="vs-group-title">
-                  <span>👥</span>
+                  
                   <h2>{t('viewSchedule.groupHeading', { group: selGroup, section: selSection })}</h2>
                   <span className="vs-day-count">{t('viewSchedule.slotCount', { count: groupSlots.totalSlots })}</span>
                   <span className="vs-chip vs-chip--filter" style={{marginLeft:4}}>{groupSlots.semester} {groupSlots.year}</span>
@@ -555,7 +555,7 @@ const ViewSchedule = () => {
                           `${groupSlots.semester} ${groupSlots.year}`,
                           `HNU_G${selGroup}S${selSection}_Schedule`)}
                         disabled={!!exporting}>
-                        {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
+                        {exporting?.type === 'excel' ? '⏳' : ''} {t('common.excel')}
                       </button>
                       <button className="vs-btn vs-btn--pdf"
                         onClick={() => handleExport('pdf', groupSlots.slots,
@@ -563,7 +563,7 @@ const ViewSchedule = () => {
                           `${groupSlots.semester} ${groupSlots.year}`,
                           `HNU_G${selGroup}S${selSection}_Schedule`)}
                         disabled={!!exporting}>
-                        {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
+                        {exporting?.type === 'pdf' ? '⏳' : ''} {t('common.pdf')}
                       </button>
                     </>
                   )}
@@ -581,7 +581,7 @@ const ViewSchedule = () => {
               </div>
 
               {groupSlots.slots.length === 0 ? (
-                <div className="vs-empty"><span>📭</span><h3>{t('viewSchedule.noGroupSlots')}</h3><p>{t('viewSchedule.noGroupSlotsSub')}</p></div>
+                <div className="vs-empty"><h3>{t('viewSchedule.noGroupSlots')}</h3><p>{t('viewSchedule.noGroupSlotsSub')}</p></div>
               ) : (
                 <div className="vs-week">
                   {DAYS.filter(d => groupSlots.slots.some(s => s.day === d)).map(day => {
@@ -613,7 +613,7 @@ const ViewSchedule = () => {
                                     {slot.venue && <span className="vs-pill vs-pill--venue">{VENUE_ICON(slot.venue)} {slot.venue}</span>}
                                     {slot.staffName && (
                                       <span className="vs-pill vs-pill--staff">
-                                        {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}
+                                        {slot.staffRole === 'doctor' ? '' : ''} {slot.staffName}
                                       </span>
                                     )}
                                   </div>
@@ -641,7 +641,7 @@ const ViewSchedule = () => {
           {/* ── Header ── */}
           <div className="vs-group-header">
             <div className="vs-group-title">
-              <span>{user?.role === 'doctor' ? '🎓' : '📋'}</span>
+              <span>{user?.role === 'doctor' ? '' : ''}</span>
               <h2>{isStaff ? `${user?.role === 'doctor' ? t('viewSchedule.drPrefix') : ''} ${user?.firstName || ''} ${user?.lastName || ''} — ${t('viewSchedule.myScheduleTitle')}` : t('viewSchedule.staffSchedulesTitle')}</h2>
               {staffSlots && <span className="vs-day-count">{t('viewSchedule.slotCount', { count: staffSlots.totalSlots })}</span>}
             </div>
@@ -656,7 +656,7 @@ const ViewSchedule = () => {
                         `${staffSlots.totalSlots} slots`,
                         `HNU_${name}_Schedule`);
                     }} disabled={!!exporting}>
-                    {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
+                    {exporting?.type === 'excel' ? '⏳' : ''} {t('common.excel')}
                   </button>
                   <button className="vs-btn vs-btn--pdf"
                     onClick={() => {
@@ -666,7 +666,7 @@ const ViewSchedule = () => {
                         `${staffSlots.totalSlots} slots`,
                         `HNU_${name}_Schedule`);
                     }} disabled={!!exporting}>
-                    {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
+                    {exporting?.type === 'pdf' ? '⏳' : ''} {t('common.pdf')}
                   </button>
                 </>
               )}
@@ -700,7 +700,7 @@ const ViewSchedule = () => {
                 <div className="vs-filter-group">
                   <label>{t('manageStaff.role')}</label>
                   <span style={{padding:'8px 12px', fontSize:13, fontWeight:700, color:'#6366f1'}}>
-                    {staffSlots.staff.role === 'doctor' ? `🎓 ${t('common.doctor')}` : `📋 ${t('common.assistant')}`}
+                    {staffSlots.staff.role === 'doctor' ? `${t('common.doctor')}` : `${t('common.assistant')}`}
                   </span>
                 </div>
               )}
@@ -718,7 +718,7 @@ const ViewSchedule = () => {
 
           {!sLoading && staffSlots && staffSlots.totalSlots === 0 && (
             <div className="vs-empty">
-              <span>📭</span>
+              
               <h3>{t('viewSchedule.noStaffSlots')}</h3>
               <p>{t('viewSchedule.noStaffSlotsSub')}</p>
             </div>
@@ -801,7 +801,7 @@ const ViewSchedule = () => {
           {vLoading ? (
             <div className="vs-loader"><div className="vs-spinner"/><p>{t('viewSchedule.loadingVenues')}</p></div>
           ) : filteredVenues.length === 0 ? (
-            <div className="vs-empty"><span>🏛️</span><h3>{t('viewSchedule.noVenues')}</h3></div>
+            <div className="vs-empty"><h3>{t('viewSchedule.noVenues')}</h3></div>
           ) : (
             <div className="vs-venues-grid">
               {filteredVenues.map(venue => {
@@ -830,7 +830,7 @@ const ViewSchedule = () => {
                                   {s.free
                                     ? <span className="vs-venue-slot-status">{t('viewSchedule.freeBadge')}</span>
                                     : <span className="vs-venue-slot-status vs-venue-slot-status--busy">
-                                        🔒 {s.courseCode} · {t(`schedule.${s.type}`) || s.type}
+ {s.courseCode} · {t(`schedule.${s.type}`) || s.type}
                                       </span>
                                   }
                                 </div>

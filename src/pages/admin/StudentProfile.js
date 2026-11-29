@@ -66,7 +66,7 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
 
   // ── Student info card ──────────────────────────────────────────────────────
   if (sections.info) {
-    sectionBand('👤 Student Information', [30, 41, 59]);
+    sectionBand('Student Information', [30, 41, 59]);
     const rgbCgpa = getCgpaColor(cgpa).replace('#','').match(/.{2}/g).map(h=>parseInt(h,16));
 
     // Left info block
@@ -122,7 +122,7 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
 
   // ── Grades ────────────────────────────────────────────────────────────────
   if (sections.grades && grades.length > 0) {
-    sectionBand('📊 Academic Grades', [15, 118, 110]);
+    sectionBand('Academic Grades', [15, 118, 110]);
 
     // Group by semester
     const byTerm = grades.reduce((acc, g) => {
@@ -178,7 +178,7 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
   if (sections.courses) {
     const enrolled = student.enrolledCourses || [];
     if (y > 230) { doc.addPage(); y = 15; }
-    sectionBand(`📚 Currently Enrolled Courses (${enrolled.length})`, [79, 70, 229]);
+    sectionBand(`Currently Enrolled Courses (${enrolled.length})`, [79, 70, 229]);
 
     if (enrolled.length === 0) {
       doc.setFontSize(10); doc.setTextColor(100, 116, 139);
@@ -519,7 +519,7 @@ const StudentProfile = () => {
       setStudent(res.data);
       setAddCourseId('');
       showMsg(t('studentProfile.courseAdded'));
-    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || t('common.error')), false); }
+    } catch (e) { showMsg('' + (e.response?.data?.message || t('common.error')), false); }
     setSaving('');
   };
 
@@ -532,7 +532,7 @@ const StudentProfile = () => {
       const res = await studentAPI.removeCourseFromStudent(id, courseId);
       setStudent(res.data);
       showMsg(t('studentProfile.courseRemoved'));
-    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || t('common.error')), false); }
+    } catch (e) { showMsg('' + (e.response?.data?.message || t('common.error')), false); }
     setSaving('');
   };
 
@@ -555,7 +555,7 @@ const StudentProfile = () => {
   );
 
   if (loading) return <div className="sp-loading"><div className="sp-spinner"></div><p>{t('common.loading')}</p></div>;
-  if (fetchError) return <div className="sp-error"><p>⚠️ {fetchError}</p><button onClick={() => navigate(-1)}>{t('studentProfile.goBack')}</button></div>;
+  if (fetchError) return <div className="sp-error"><p>{fetchError}</p><button onClick={() => navigate(-1)}>{t('studentProfile.goBack')}</button></div>;
   if (!student) return <div className="sp-error"><p>{t('studentProfile.notFound')}</p><button onClick={() => navigate(-1)}>{t('studentProfile.goBack')}</button></div>;
 
   const schedule    = buildSchedule();
@@ -657,11 +657,11 @@ const StudentProfile = () => {
                       <div className="sp-course-code" style={{ color: COLORS[idx % COLORS.length] }}>{course.courseCode}</div>
                       <div className="sp-course-name">{course.courseName}</div>
                       <div className="sp-course-meta">
-                        <span>👤 {course.instructor}</span>
-                        <span>📚 {t('courses.creditsCount', { credits: course.credits })}</span>
+                        <span>{course.instructor}</span>
+                        <span>{t('courses.creditsCount', { credits: course.credits })}</span>
                       </div>
                       {course.schedule?.days?.length > 0 && (
-                        <div className="sp-course-schedule">🕒 {course.schedule.days.map(d => t(`schedule.${d.toLowerCase()}`) || d).join(', ')} · {course.schedule.time}</div>
+                        <div className="sp-course-schedule">{course.schedule.days.map(d => t(`schedule.${d.toLowerCase()}`) || d).join(', ')} · {course.schedule.time}</div>
                       )}
                       {course.prerequisites?.length > 0 && (
                         <div className="sp-prereq-list">
@@ -682,7 +682,7 @@ const StudentProfile = () => {
           <div className="sp-grades">
             {grades.length > 0 ? Object.entries(gradesBySemester).map(([semester, semGrades]) => (
               <div key={semester} className="sp-section">
-                <h2>📅 {semester}</h2>
+                <h2>{semester}</h2>
                 <div className="sp-grades-table">
                   <div className="sp-table-header"><span>{t('gradeStats.colCourse')}</span><span>{t('gradeStats.colCode')}</span><span>{t('gradeStats.colGrade')}</span><span>{t('studentProfile.points')}</span></div>
                   {semGrades.map(g => (

@@ -6,9 +6,9 @@ import './Schedule.css';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TYPE_STYLE = {
-  lecture: { bg: 'var(--bg-tertiary)', border: 'var(--border-strong)', color: 'var(--text-primary)', labelKey: 'schedule.lecture', icon: '🎓' },
-  section: { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '📋' },
-  lab:     { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '🔬' },
+  lecture: { bg: 'var(--bg-tertiary)', border: 'var(--border-strong)', color: 'var(--text-primary)', labelKey: 'schedule.lecture', icon: '' },
+  section: { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '' },
+  lab:     { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '' },
 };
 const DAY_KEYS = { Sunday:'sunday', Monday:'monday', Tuesday:'tuesday', Wednesday:'wednesday', Thursday:'thursday', Friday:'friday', Saturday:'saturday' };
 
@@ -60,7 +60,7 @@ export const exportSchedulePDF = async ({ slots, title, subtitle, fileName }) =>
     doc.setFillColor(51, 65, 85);
     doc.roundedRect(14, y, W-28, 7, 1, 1, 'F');
     doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
-    doc.text(`📅 ${day}  (${byDay[day].length} slot${byDay[day].length!==1?'s':''})`, 18, y+5);
+    doc.text(`${day}  (${byDay[day].length} slot${byDay[day].length!==1?'s':''})`, 18, y+5);
     y += 9;
 
     const rows = byDay[day]
@@ -244,7 +244,7 @@ const Schedule = () => {
       {/* Header */}
       <div className="sched-header">
         <div>
-          <h1>📅 {t('schedule.title')}</h1>
+          <h1>{t('schedule.title')}</h1>
           <p>
             {schedule
               ? `${schedule.semester} ${schedule.year} · ${t('schedule.sessionsCount', { count: slots.length })} · ${new Date(schedule.generatedAt).toLocaleDateString()}`
@@ -254,24 +254,24 @@ const Schedule = () => {
         <div className="sched-header-actions">
           {schedule && (
             <div className="sched-view-toggle">
-              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>📆 {t('schedule.weekView')}</button>
-              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>📋 {t('schedule.listView')}</button>
+              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>{t('schedule.weekView')}</button>
+              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>{t('schedule.listView')}</button>
             </div>
           )}
           {schedule && slots.length > 0 && (
             <>
               <button className="sched-btn-export sched-btn-export--excel"
                 onClick={() => handleExport('excel')} disabled={!!exporting}>
-                {exporting === 'excel' ? '⏳' : '📊'} Excel
+                {exporting === 'excel' ? '⏳' : ''} Excel
               </button>
               <button className="sched-btn-export"
                 onClick={() => handleExport('pdf')} disabled={!!exporting}>
-                {exporting === 'pdf' ? '⏳' : '📄'} PDF
+                {exporting === 'pdf' ? '⏳' : ''} PDF
               </button>
             </>
           )}
           <button className="sched-btn-generate" onClick={generate} disabled={generating}>
-            {generating ? `⏳ ${t('schedule.loading')}` : schedule ? `🔄 ${t('schedule.regenerate')}` : `⚡ ${t('schedule.generateBtn')}`}
+            {generating ? `⏳ ${t('schedule.loading')}` : schedule ? `${t('schedule.regenerate')}` : `${t('schedule.generateBtn')}`}
           </button>
         </div>
       </div>
@@ -281,11 +281,11 @@ const Schedule = () => {
       {/* No schedule yet */}
       {!schedule && !error && (
         <div className="sched-empty">
-          <span>📅</span>
+          
           <h3>{t('schedule.noSchedule')}</h3>
           <p>{t('schedule.emptyHint')}</p>
           <button className="sched-btn-generate" onClick={generate} disabled={generating}>
-            {generating ? `⏳ ${t('schedule.loading')}` : `⚡ ${t('schedule.generateBtn')}`}
+            {generating ? `⏳ ${t('schedule.loading')}` : `${t('schedule.generateBtn')}`}
           </button>
         </div>
       )}
@@ -303,7 +303,7 @@ const Schedule = () => {
             );
           })}
           <div className="sched-chip" style={{ background:'#94a3b815', border:'1px solid #94a3b830', color:'#94a3b8' }}>
-            📅 {activeDays.length} {activeDays.length === 1 ? t('schedule.day') : t('schedule.daysUnit')}
+ {activeDays.length} {activeDays.length === 1 ? t('schedule.day') : t('schedule.daysUnit')}
           </div>
         </div>
       )}
@@ -336,11 +336,11 @@ const Schedule = () => {
                           {slot.group   ? ` · ${t('common.groupN', { n: slot.group })}`   : ''}
                           {slot.type !== 'lecture' && slot.section ? ` · ${t('common.sectionN', { n: slot.section })}` : ''}
                         </span>
-                        {slot.venue && <span className="sched-room">📍 {slot.venue}</span>}
-                        {!slot.venue && slot.room && <span className="sched-room">📍 {slot.room}</span>}
+                        {slot.venue && <span className="sched-room">{slot.venue}</span>}
+                        {!slot.venue && slot.room && <span className="sched-room">{slot.room}</span>}
                         {slot.staffName && (
                           <span className="sched-room">
-                            {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}
+                            {slot.staffRole === 'doctor' ? '' : ''} {slot.staffName}
                           </span>
                         )}
                       </div>
@@ -377,11 +377,11 @@ const Schedule = () => {
                           {slot.group   ? ` · ${t('common.groupN', { n: slot.group })}`   : ''}
                           {slot.type !== 'lecture' && slot.section ? ` · ${t('common.sectionN', { n: slot.section })}` : ''}
                         </span>
-                        {slot.venue && <span className="sched-room">📍 {slot.venue}</span>}
-                        {!slot.venue && slot.room && <span className="sched-room">📍 {slot.room}</span>}
+                        {slot.venue && <span className="sched-room">{slot.venue}</span>}
+                        {!slot.venue && slot.room && <span className="sched-room">{slot.room}</span>}
                         {slot.staffName && (
                           <span className="sched-room">
-                            {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}
+                            {slot.staffRole === 'doctor' ? '' : ''} {slot.staffName}
                           </span>
                         )}
                       </div>
@@ -395,7 +395,7 @@ const Schedule = () => {
       )}
 
       {schedule && slots.length === 0 && (
-        <div className="sched-empty"><span>😕</span><h3>{t('schedule.noSchedule')}</h3></div>
+        <div className="sched-empty"><h3>{t('schedule.noSchedule')}</h3></div>
       )}
     </div>
   );

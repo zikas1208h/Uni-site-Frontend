@@ -5,54 +5,54 @@ import './Help.css';
 
 const FEATURES_CONFIG = {
   student: [
-    { icon: '🏠', titleKey: 'help.fStuDashTitle', descKey: 'help.fStuDashDesc', detailsKey: 'help.details.stuDash' },
-    { icon: '📚', titleKey: 'help.fStuCoursesTitle', descKey: 'help.fStuCoursesDesc', detailsKey: 'help.details.stuCourses' },
-    { icon: '📝', titleKey: 'help.fStuAssignTitle', descKey: 'help.fStuAssignDesc', detailsKey: 'help.details.stuAssign' },
-    { icon: '⏱️', titleKey: 'help.fStuQuizTitle', descKey: 'help.fStuQuizDesc', detailsKey: 'help.details.stuQuiz' },
-    { icon: '🔔', titleKey: 'help.fStuNotifTitle', descKey: 'help.fStuNotifDesc', detailsKey: 'help.details.stuNotif' },
-    { icon: '📅', titleKey: 'help.fStuSchedTitle', descKey: 'help.fStuSchedDesc', detailsKey: 'help.details.stuSched' },
-    { icon: '📄', titleKey: 'help.fStuMatTitle', descKey: 'help.fStuMatDesc', detailsKey: 'help.details.stuMat' },
-    { icon: '📊', titleKey: 'help.fStuGradesTitle', descKey: 'help.fStuGradesDesc', detailsKey: 'help.details.stuGrades' },
-    { icon: '👤', titleKey: 'help.fStuProfTitle', descKey: 'help.fStuProfDesc', detailsKey: 'help.details.stuProf' },
+    { icon: '', titleKey: 'help.fStuDashTitle', descKey: 'help.fStuDashDesc', detailsKey: 'help.details.stuDash' },
+    { icon: '', titleKey: 'help.fStuCoursesTitle', descKey: 'help.fStuCoursesDesc', detailsKey: 'help.details.stuCourses' },
+    { icon: '', titleKey: 'help.fStuAssignTitle', descKey: 'help.fStuAssignDesc', detailsKey: 'help.details.stuAssign' },
+    { icon: '⏱', titleKey: 'help.fStuQuizTitle', descKey: 'help.fStuQuizDesc', detailsKey: 'help.details.stuQuiz' },
+    { icon: '', titleKey: 'help.fStuNotifTitle', descKey: 'help.fStuNotifDesc', detailsKey: 'help.details.stuNotif' },
+    { icon: '', titleKey: 'help.fStuSchedTitle', descKey: 'help.fStuSchedDesc', detailsKey: 'help.details.stuSched' },
+    { icon: '', titleKey: 'help.fStuMatTitle', descKey: 'help.fStuMatDesc', detailsKey: 'help.details.stuMat' },
+    { icon: '', titleKey: 'help.fStuGradesTitle', descKey: 'help.fStuGradesDesc', detailsKey: 'help.details.stuGrades' },
+    { icon: '', titleKey: 'help.fStuProfTitle', descKey: 'help.fStuProfDesc', detailsKey: 'help.details.stuProf' },
   ],
 
   superadmin: [
-    { icon: '👑', titleKey: 'help.fSaDashTitle', descKey: 'help.fSaDashDesc', detailsKey: 'help.details.saDash' },
-    { icon: '👨‍🎓', titleKey: 'help.fSaStudentsTitle', descKey: 'help.fSaStudentsDesc', detailsKey: 'help.details.saStudents' },
-    { icon: '📝', titleKey: 'help.fSaGradesTitle', descKey: 'help.fSaGradesDesc', detailsKey: 'help.details.saGrades' },
-    { icon: '🛡️', titleKey: 'help.fSaQuizTitle', descKey: 'help.fSaQuizDesc', detailsKey: 'help.details.staffQuiz' },
-    { icon: '🔔', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
-    { icon: '📅', titleKey: 'help.fSaSchedTitle', descKey: 'help.fSaSchedDesc', detailsKey: 'help.details.saSched' },
-    { icon: '➕', titleKey: 'help.fSaCourseTitle', descKey: 'help.fSaCourseDesc', detailsKey: 'help.details.saCourse' },
-    { icon: '📤', titleKey: 'help.fSaMatTitle', descKey: 'help.fSaMatDesc', detailsKey: 'help.details.saMat' },
-    { icon: '📈', titleKey: 'help.fSaStatsTitle', descKey: 'help.fSaStatsDesc', detailsKey: 'help.details.saStats' },
-    { icon: '🗓️', titleKey: 'help.fSaRegTitle', descKey: 'help.fSaRegDesc', detailsKey: 'help.details.saReg' },
-    { icon: '⚙️', titleKey: 'help.fSaStaffTitle', descKey: 'help.fSaStaffDesc', detailsKey: 'help.details.saStaff' },
-    { icon: '📥', titleKey: 'help.fSaImportTitle', descKey: 'help.fSaImportDesc', detailsKey: 'help.details.saImport' },
-    { icon: '📤', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
+    { icon: '', titleKey: 'help.fSaDashTitle', descKey: 'help.fSaDashDesc', detailsKey: 'help.details.saDash' },
+    { icon: '', titleKey: 'help.fSaStudentsTitle', descKey: 'help.fSaStudentsDesc', detailsKey: 'help.details.saStudents' },
+    { icon: '', titleKey: 'help.fSaGradesTitle', descKey: 'help.fSaGradesDesc', detailsKey: 'help.details.saGrades' },
+    { icon: '', titleKey: 'help.fSaQuizTitle', descKey: 'help.fSaQuizDesc', detailsKey: 'help.details.staffQuiz' },
+    { icon: '', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
+    { icon: '', titleKey: 'help.fSaSchedTitle', descKey: 'help.fSaSchedDesc', detailsKey: 'help.details.saSched' },
+    { icon: '', titleKey: 'help.fSaCourseTitle', descKey: 'help.fSaCourseDesc', detailsKey: 'help.details.saCourse' },
+    { icon: '', titleKey: 'help.fSaMatTitle', descKey: 'help.fSaMatDesc', detailsKey: 'help.details.saMat' },
+    { icon: '', titleKey: 'help.fSaStatsTitle', descKey: 'help.fSaStatsDesc', detailsKey: 'help.details.saStats' },
+    { icon: '', titleKey: 'help.fSaRegTitle', descKey: 'help.fSaRegDesc', detailsKey: 'help.details.saReg' },
+    { icon: '', titleKey: 'help.fSaStaffTitle', descKey: 'help.fSaStaffDesc', detailsKey: 'help.details.saStaff' },
+    { icon: '', titleKey: 'help.fSaImportTitle', descKey: 'help.fSaImportDesc', detailsKey: 'help.details.saImport' },
+    { icon: '', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
   ],
 
   doctor: [
-    { icon: '🎓', titleKey: 'help.fDocDashTitle', descKey: 'help.fDocDashDesc', detailsKey: 'help.details.docDash' },
-    { icon: '👨‍🎓', titleKey: 'help.fDocStudentsTitle', descKey: 'help.fDocStudentsDesc', detailsKey: 'help.details.docStudents' },
-    { icon: '📝', titleKey: 'help.fDocGradesTitle', descKey: 'help.fDocGradesDesc', detailsKey: 'help.details.docGrades' },
-    { icon: '🛡️', titleKey: 'help.fDocAssignTitle', descKey: 'help.fDocAssignDesc', detailsKey: 'help.details.staffQuiz' },
-    { icon: '🔔', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
-    { icon: '📚', titleKey: 'help.fDocMatTitle', descKey: 'help.fDocMatDesc', detailsKey: 'help.details.docMat' },
-    { icon: '📅', titleKey: 'help.fDocSchedTitle', descKey: 'help.fDocSchedDesc', detailsKey: 'help.details.docSched' },
-    { icon: '📈', titleKey: 'help.fDocStatsTitle', descKey: 'help.fDocStatsDesc', detailsKey: 'help.details.docStats' },
-    { icon: '📤', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
+    { icon: '', titleKey: 'help.fDocDashTitle', descKey: 'help.fDocDashDesc', detailsKey: 'help.details.docDash' },
+    { icon: '', titleKey: 'help.fDocStudentsTitle', descKey: 'help.fDocStudentsDesc', detailsKey: 'help.details.docStudents' },
+    { icon: '', titleKey: 'help.fDocGradesTitle', descKey: 'help.fDocGradesDesc', detailsKey: 'help.details.docGrades' },
+    { icon: '', titleKey: 'help.fDocAssignTitle', descKey: 'help.fDocAssignDesc', detailsKey: 'help.details.staffQuiz' },
+    { icon: '', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
+    { icon: '', titleKey: 'help.fDocMatTitle', descKey: 'help.fDocMatDesc', detailsKey: 'help.details.docMat' },
+    { icon: '', titleKey: 'help.fDocSchedTitle', descKey: 'help.fDocSchedDesc', detailsKey: 'help.details.docSched' },
+    { icon: '', titleKey: 'help.fDocStatsTitle', descKey: 'help.fDocStatsDesc', detailsKey: 'help.details.docStats' },
+    { icon: '', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
   ],
 
   assistant: [
-    { icon: '📋', titleKey: 'help.fAsstDashTitle', descKey: 'help.fAsstDashDesc', detailsKey: 'help.details.asstDash' },
-    { icon: '👨‍🎓', titleKey: 'help.fAsstStudentsTitle', descKey: 'help.fAsstStudentsDesc', detailsKey: 'help.details.asstStudents' },
-    { icon: '📝', titleKey: 'help.fAsstGradesTitle', descKey: 'help.fAsstGradesDesc', detailsKey: 'help.details.asstGrades' },
-    { icon: '🛡️', titleKey: 'help.fAsstAssignTitle', descKey: 'help.fAsstAssignDesc', detailsKey: 'help.details.staffQuiz' },
-    { icon: '🔔', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
-    { icon: '📚', titleKey: 'help.fAsstMatTitle', descKey: 'help.fAsstMatDesc', detailsKey: 'help.details.asstMat' },
-    { icon: '📅', titleKey: 'help.fAsstSchedTitle', descKey: 'help.fAsstSchedDesc', detailsKey: 'help.details.asstSched' },
-    { icon: '📤', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
+    { icon: '', titleKey: 'help.fAsstDashTitle', descKey: 'help.fAsstDashDesc', detailsKey: 'help.details.asstDash' },
+    { icon: '', titleKey: 'help.fAsstStudentsTitle', descKey: 'help.fAsstStudentsDesc', detailsKey: 'help.details.asstStudents' },
+    { icon: '', titleKey: 'help.fAsstGradesTitle', descKey: 'help.fAsstGradesDesc', detailsKey: 'help.details.asstGrades' },
+    { icon: '', titleKey: 'help.fAsstAssignTitle', descKey: 'help.fAsstAssignDesc', detailsKey: 'help.details.staffQuiz' },
+    { icon: '', titleKey: 'help.fStaffNotifTitle', descKey: 'help.fStaffNotifDesc', detailsKey: 'help.details.staffNotif' },
+    { icon: '', titleKey: 'help.fAsstMatTitle', descKey: 'help.fAsstMatDesc', detailsKey: 'help.details.asstMat' },
+    { icon: '', titleKey: 'help.fAsstSchedTitle', descKey: 'help.fAsstSchedDesc', detailsKey: 'help.details.asstSched' },
+    { icon: '', titleKey: 'help.fSaExportTitle', descKey: 'help.fSaExportDesc', detailsKey: 'help.details.saExport' },
   ],
 };
 
@@ -103,7 +103,7 @@ const Help = () => {
     assistant: t('help.roleAssistant'),
     student: t('help.roleStudent'),
   }[role];
-  const roleIcon = { superadmin: '👑', doctor: '🎓', assistant: '📋', student: '🎓' }[role];
+  const roleIcon = { superadmin: '', doctor: '', assistant: '', student: '' }[role];
   const features = FEATURES_CONFIG[role] || FEATURES_CONFIG.student;
 
   const handleRestartTour = () => {
@@ -149,14 +149,14 @@ const Help = () => {
           <h2>{t('help.quickTipsTitle')}</h2>
           <div className="help-tips-grid">
             <div className="help-tip">
-              <span>⚡</span>
+              
               <div>
                 <strong>{t('help.tipFastTitle')}</strong>
                 <p>{t('help.tipFastDesc')}</p>
               </div>
             </div>
             <div className="help-tip">
-              <span>📱</span>
+              
               <div>
                 <strong>{t('help.tipMobileTitle')}</strong>
                 <p>{t('help.tipMobileDesc')}</p>
@@ -170,21 +170,21 @@ const Help = () => {
               </div>
             </div>
             <div className="help-tip">
-              <span>🌐</span>
+              
               <div>
                 <strong>{t('help.tipLangTitle')}</strong>
                 <p>{t('help.tipLangDesc')}</p>
               </div>
             </div>
             <div className="help-tip">
-              <span>🛡️</span>
+              
               <div>
                 <strong>{t('help.tipAntiCheatTitle')}</strong>
                 <p>{t('help.tipAntiCheatDesc')}</p>
               </div>
             </div>
             <div className="help-tip">
-              <span>🔔</span>
+              
               <div>
                 <strong>{t('help.tipNotifTitle')}</strong>
                 <p>{t('help.tipNotifDesc')}</p>

@@ -106,7 +106,7 @@ const generatePDF = async (sections, data, user) => {
 
   // ── Summary KPIs ──────────────────────────────────────────────────────────
   if (sections.summary) {
-    addSectionTitle('📊 Summary Overview', [30, 41, 59]);
+    addSectionTitle('Summary Overview', [30, 41, 59]);
     addKPIRow([
       { label: 'Total Courses',    value: courses.length,    color: [99, 102, 241] },
       { label: 'Graded Courses',   value: gradedCourses.length, color: [34, 197, 94] },
@@ -118,7 +118,7 @@ const generatePDF = async (sections, data, user) => {
 
   // ── Grade Distribution ────────────────────────────────────────────────────
   if (sections.distribution && dist.length > 0) {
-    addSectionTitle('📈 Grade Distribution', [79, 70, 229]);
+    addSectionTitle('Grade Distribution', [79, 70, 229]);
     const GRADE_COLORS = {
       'A+': [34,197,94], 'A': [74,222,128], 'A-': [134,239,172],
       'B+': [79,172,254], 'B': [96,165,250], 'B-': [147,197,253],
@@ -158,7 +158,7 @@ const generatePDF = async (sections, data, user) => {
   // ── Course Statistics ─────────────────────────────────────────────────────
   if (sections.courses && courses.length > 0) {
     if (y > 220) { doc.addPage(); y = 15; }
-    addSectionTitle('📚 Course Statistics', [15, 118, 110]);
+    addSectionTitle('Course Statistics', [15, 118, 110]);
     const rows = (sections.gradedOnly ? gradedCourses : courses).map(c => [
       c.courseCode || '',
       c.courseName || '',
@@ -196,7 +196,7 @@ const generatePDF = async (sections, data, user) => {
   // ── Major Statistics ──────────────────────────────────────────────────────
   if (sections.majors && majors.length > 0) {
     if (y > 230) { doc.addPage(); y = 15; }
-    addSectionTitle('🎓 Statistics by Major', [126, 34, 206]);
+    addSectionTitle('Statistics by Major', [126, 34, 206]);
     const rows = majors.map(m => [
       m.major || 'Undeclared',
       m.totalStudents,
@@ -515,7 +515,7 @@ const StaffStats = ({ user }) => {
   if (loading) return <div className="loading"><div className="loading-spinner"/><p>{t('common.loading')}</p></div>;
   if (error || !data) return (
     <div className="empty-message" style={{ textAlign:'center', padding:40 }}>
-      <p style={{ color:'#ef4444', fontWeight:700 }}>⚠️ {error || t('gradeStats.failedLoad')}</p>
+      <p style={{ color:'#ef4444', fontWeight:700 }}>{error || t('gradeStats.failedLoad')}</p>
       <button onClick={() => window.location.reload()} style={{ marginTop:12, padding:'8px 20px', background:'#374151', color:'#fff', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer' }}>{t('gradeStats.retry')}</button>
     </div>
   );

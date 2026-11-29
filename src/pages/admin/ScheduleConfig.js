@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Calendar } from 'lucide-react';
 import { scheduleAPI, courseAPI, staffAPI } from '../../services/api';
 import { useLanguage } from '../../context/LanguageContext';
 import { useFeedback } from '../../context/FeedbackContext';
@@ -147,7 +148,10 @@ const ScheduleConfig = () => {
     <div className="sc-page">
       <div className="sc-header">
         <div>
-          <h1>{t('scheduleConfig.title')}</h1>
+          <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <Calendar size={26} />
+            {t('scheduleConfig.title')}
+          </h1>
           <p>{t('scheduleConfig.subtitle')}</p>
         </div>
       <div className="sc-header-actions">
@@ -188,10 +192,10 @@ const ScheduleConfig = () => {
 
           {/* ── Full generation & push ── */}
           <button className="sc-btn sc-btn--outline" onClick={handleGenerateMaster} disabled={genMaster}>
-            {genMaster ? '⏳ …' : t('scheduleConfig.generateAllCourses')}
+            {genMaster ? t('common.loading') : t('scheduleConfig.generateAllCourses')}
           </button>
           <button className="sc-btn sc-btn--secondary" onClick={handleGenerateAll} disabled={generating}>
-            {generating ? '⏳ …' : t('scheduleConfig.pushAllStudents')}
+            {generating ? t('common.loading') : t('scheduleConfig.pushAllStudents')}
           </button>
           <button className="sc-btn sc-btn--primary" onClick={handleSave} disabled={saving}>
             {saving ? t('scheduleConfig.saving') : t('scheduleConfig.saveConfig')}
@@ -285,7 +289,7 @@ const ScheduleConfig = () => {
                       {ROOM_TYPES.map(rt=><option key={rt} value={rt}>{rt === 'amphitheatre' ? t('scheduleConfig.roomTypeAmphitheatre') : rt === 'lab' ? t('scheduleConfig.roomTypeLab') : t('scheduleConfig.roomTypeRoom')}</option>)}
                     </select>
                     <input type="number" value={r.capacity} min="1" onChange={e=>updateRoom(i,'capacity',e.target.value)}/>
-                    <button className="sc-btn-del" onClick={()=>removeRoom(i)}>🗑️</button>
+                    <button className="sc-btn-del" onClick={()=>removeRoom(i)}></button>
                   </div>
                 ))}
               </div>
@@ -347,10 +351,10 @@ const ScheduleConfig = () => {
                 </span>
                 <span className="sc-course-badges">
                   <span className={`sc-badge ${course.scheduleDoctors?.length?'sc-badge--ok':'sc-badge--warn'}`}>
-                    🎓 {course.scheduleDoctors?.length||0} {t('common.doctor')}
+ {course.scheduleDoctors?.length||0} {t('common.doctor')}
                   </span>
                   <span className={`sc-badge ${course.scheduleAssistants?.length?'sc-badge--ok':'sc-badge--warn'}`}>
-                    📋 {course.scheduleAssistants?.length||0} {t('common.assistant')}
+ {course.scheduleAssistants?.length||0} {t('common.assistant')}
                   </span>
                 </span>
               </div>

@@ -302,14 +302,14 @@ const ExportData = () => {
       {/* Header */}
       <div className="export-header">
         <div>
-          <h1>📤 {t('exportCenter.title')}</h1>
+          <h1>{t('exportCenter.title')}</h1>
           <p>{t('exportCenter.subtitle')}</p>
         </div>
         <div className="export-format-badges">
-          <span className="export-format-pill">📄 PDF Report</span>
-          <span className="export-format-pill">📊 Excel .xlsx</span>
-          <span className="export-format-pill">🧾 CSV UTF-8</span>
-          <span className="export-format-pill">🧩 JSON</span>
+          <span className="export-format-pill">PDF Report</span>
+          <span className="export-format-pill">Excel .xlsx</span>
+          <span className="export-format-pill">CSV UTF-8</span>
+          <span className="export-format-pill">JSON</span>
         </div>
       </div>
 
@@ -339,13 +339,13 @@ const ExportData = () => {
         })}
       </div>
 
-      {error && <div className="export-alert export-alert--err">⚠️ {error}</div>}
+      {error && <div className="export-alert export-alert--err">{error}</div>}
       {successMsg && <div className="export-alert export-alert--ok">✅ {successMsg}</div>}
 
       {/* Controls: Filters, Columns & Format */}
       <div className="export-controls-card">
         <div className="export-section-head">
-          <h3>🔍 {t('exportCenter.filtersTitle')}</h3>
+          <h3>{t('exportCenter.filtersTitle')}</h3>
           {hasActiveFilters && (
             <button
               type="button"
@@ -449,7 +449,7 @@ const ExportData = () => {
         {selectedDataset !== 'full_backup' && activeDef?.columns && (
           <div className="export-columns-block">
             <div className="export-section-head">
-              <h4>🧩 {t('exportCenter.columnsTitle')} ({selectedColumns.length}/{activeDef.columns.length})</h4>
+              <h4>{t('exportCenter.columnsTitle')} ({selectedColumns.length}/{activeDef.columns.length})</h4>
               <button type="button" className="export-link-btn" onClick={selectAllColumns}>
                 {t('exportCenter.selectAll')}
               </button>
@@ -495,7 +495,7 @@ const ExportData = () => {
               onClick={fetchPreview}
               disabled={previewLoading}
             >
-              🔄 {t('exportCenter.refreshPreview')}
+ {t('exportCenter.refreshPreview')}
             </button>
             <button
               type="button"
@@ -503,7 +503,7 @@ const ExportData = () => {
               onClick={handleDownload}
               disabled={downloading || previewLoading}
             >
-              {downloading ? t('exportCenter.exporting') : `⬇️ ${t('exportCenter.downloadBtn')}`}
+              {downloading ? t('exportCenter.exporting') : `⬇ ${t('exportCenter.downloadBtn')}`}
             </button>
           </div>
         </div>
@@ -513,7 +513,7 @@ const ExportData = () => {
       <div className="export-preview-card">
         <div className="export-preview-head">
           <div>
-            <h3>📊 {t('exportCenter.previewTitle')}</h3>
+            <h3>{t('exportCenter.previewTitle')}</h3>
             <p className="export-preview-sub">
               {previewData
                 ? t('exportCenter.showingOf', { shown: previewData.rows?.length || 0, total: previewData.totalCount ?? 0 })
@@ -544,7 +544,7 @@ const ExportData = () => {
           </div>
         ) : !previewData || (previewData.rows || []).length === 0 ? (
           <div className="export-empty">
-            <span>📭</span>
+            
             <p>{t('exportCenter.noRows')}</p>
           </div>
         ) : (

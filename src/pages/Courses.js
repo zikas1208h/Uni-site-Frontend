@@ -192,16 +192,16 @@ const Courses = () => {
                   </div>
                 </div>
               )}
-              {blocked && <div className="prereq-warning">🔒 {t('courses.prereqNotMet')}</div>}
+              {blocked && <div className="prereq-warning">{t('courses.prereqNotMet')}</div>}
               <div className="course-actions">
                 {isAdmin ? (
-                  <button className="btn-admin-info" disabled>👨‍💼 {t('courses.adminViewOnly')}</button>
+                  <button className="btn-admin-info" disabled>{t('courses.adminViewOnly')}</button>
                 ) : enrolled ? (
                   <button className="btn-enrolled" disabled>✓ {t('courses.enrolled')}</button>
                 ) : blocked ? (
-                  <button className="btn-blocked" disabled>🔒 {t('courses.prerequisites')}</button>
+                  <button className="btn-blocked" disabled>{t('courses.prerequisites')}</button>
                 ) : registrationClosedReason ? (
-                  <button className="btn-blocked" disabled title={registrationClosedReason}>🔒 {t('courses.regClosedBtn')}</button>
+                  <button className="btn-blocked" disabled title={registrationClosedReason}>{t('courses.regClosedBtn')}</button>
                 ) : (
                   <button className="btn-enroll" onClick={() => handleEnroll(course._id)} disabled={enrolling === course._id}>
                     {enrolling === course._id ? t('courses.enrolling') : t('courses.enroll')}

@@ -225,9 +225,9 @@ const Grades = () => {
     <div className="grades-page">
       <div className="grades-header"><h1>{t('grades.title')}</h1></div>
       <div style={{ padding:'40px', textAlign:'center', color:'#ef4444' }}>
-        <p style={{ fontSize:18, fontWeight:700 }}>⚠️ {t('gradeStats.failedLoad')}</p>
+        <p style={{ fontSize:18, fontWeight:700 }}>{t('gradeStats.failedLoad')}</p>
         <p style={{ color:'#64748b', marginTop:8 }}>{error}</p>
-        <button onClick={fetchGrades} style={{ marginTop:16, padding:'10px 24px', background:'#374151', color:'#fff', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer' }}>🔄 {t('gradeStats.retry')}</button>
+        <button onClick={fetchGrades} style={{ marginTop:16, padding:'10px 24px', background:'#374151', color:'#fff', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer' }}>{t('gradeStats.retry')}</button>
       </div>
     </div>
   );
@@ -250,14 +250,14 @@ const Grades = () => {
               onClick={handleExportExcel}
               style={{ padding:'9px 16px', background:'var(--bg-tertiary)', color:'var(--text-primary)', border:'1px solid var(--border-strong)', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:13 }}
             >
-              📊 {t('grades.excelTranscript')}
+ {t('grades.excelTranscript')}
             </button>
             <button
               type="button"
               onClick={handleExportPDF}
               style={{ padding:'9px 16px', background:'var(--btn-primary-bg)', color:'var(--btn-primary-color)', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:13 }}
             >
-              📄 {t('grades.pdfTranscript')}
+ {t('grades.pdfTranscript')}
             </button>
           </div>
         </div>
@@ -289,10 +289,10 @@ const Grades = () => {
       {/* ── Tabs ── */}
       <div className="grade-mode-toggle" style={{ marginBottom: 24 }}>
         <button className={`mode-btn ${activeTab === 'semester' ? 'active' : ''}`} onClick={() => setActiveTab('semester')}>
-          🎓 {t('grades.semesterTab')} <small style={{ opacity:.7 }}>{t('grades.semesterTabHint')}</small>
+ {t('grades.semesterTab')} <small style={{ opacity:.7 }}>{t('grades.semesterTabHint')}</small>
         </button>
         <button className={`mode-btn ${activeTab === 'classwork' ? 'active' : ''}`} onClick={() => setActiveTab('classwork')}>
-          📝 {t('grades.classworkTab')} <small style={{ opacity:.7 }}>{t('grades.classworkTabHint')}</small>
+ {t('grades.classworkTab')} <small style={{ opacity:.7 }}>{t('grades.classworkTabHint')}</small>
         </button>
       </div>
 
@@ -332,7 +332,7 @@ const Grades = () => {
                             <td className="course-code-cell">{g.course?.courseCode}</td>
                             <td className="course-name-cell">
                               {g.course?.courseName}
-                              {g.isRetake && <span className="retake-badge">🔁 {t('grades.retake')} {g.previousGrade ? t('grades.wasGrade', { grade: g.previousGrade }) : ''}</span>}
+                              {g.isRetake && <span className="retake-badge">{t('grades.retake')} {g.previousGrade ? t('grades.wasGrade', { grade: g.previousGrade }) : ''}</span>}
                               {!finalized && <span className="partial-badge">{t('grades.pendingFinal')}</span>}
                             </td>
                             <td className="credits-cell">{g.course?.credits}</td>

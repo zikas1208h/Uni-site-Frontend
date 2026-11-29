@@ -462,9 +462,9 @@ export default function ManageStaff() {
                   </td>
                   <td>
                     <div className="ms-actions">
-                      <button className="ms-btn-edit" onClick={() => openEdit(s)}>✏️ {t('common.edit')}</button>
+                      <button className="ms-btn-edit" onClick={() => openEdit(s)}>{t('common.edit')}</button>
                       {s._id !== user?._id && (
-                        <button className="ms-btn-delete" onClick={() => setConfirmDelete(s._id)}>🗑️</button>
+                        <button className="ms-btn-delete" onClick={() => setConfirmDelete(s._id)}></button>
                       )}
                     </div>
                   </td>
@@ -716,7 +716,7 @@ export default function ManageStaff() {
                     })}
                     {/* Always-locked permissions */}
                     <div className="ms-perm-toggle locked">
-                      <span className="ms-perm-icon">➕</span>
+                      
                       <div className="ms-perm-info">
                         <span className="ms-perm-label">{t('manageStaff.createCoursePerm')}</span>
                         <span className="ms-perm-desc">{t('manageStaff.createCoursePermDesc')}</span>
@@ -724,7 +724,7 @@ export default function ManageStaff() {
                       <span className="ms-perm-status locked">{t('manageStaff.permLocked')}</span>
                     </div>
                     <div className="ms-perm-toggle locked">
-                      <span className="ms-perm-icon">🗑️</span>
+                      
                       <div className="ms-perm-info">
                         <span className="ms-perm-label">{t('manageStaff.deleteCoursePerm')}</span>
                         <span className="ms-perm-desc">{t('manageStaff.deleteCoursePermDesc')}</span>

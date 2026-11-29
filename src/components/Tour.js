@@ -22,226 +22,226 @@ const step = (
 
 const SHARED_TOOLBAR_STEPS = [
   step('.btn-theme-toggle', 'tour.themeTitle', 'tour.themeDesc', null, 'bottom', '◐', 'global'),
-  step('.lang-switch', 'tour.langTitle', 'tour.langDesc', null, 'bottom', '🌐', 'global'),
-  step('.nb-wrap', 'tour.notifTitle', 'tour.notifDesc', null, 'bottom', '🔔', 'global'),
+  step('.lang-switch', 'tour.langTitle', 'tour.langDesc', null, 'bottom', '', 'global'),
+  step('.nb-wrap', 'tour.notifTitle', 'tour.notifDesc', null, 'bottom', '', 'global'),
   step('.btn-tour-help', 'tour.replayTitle', 'tour.replayDesc', null, 'bottom', '?', 'global'),
 ];
 
 const ROLE_STEPS = {
   student: [
-    step(null, 'tour.stuWelcomeTitle', 'tour.stuWelcomeDesc', '/dashboard', 'center', '👋', 'global'),
-    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '🏠', 'global'),
+    step(null, 'tour.stuWelcomeTitle', 'tour.stuWelcomeDesc', '/dashboard', 'center', '', 'global'),
+    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '', 'global'),
     step('.bottom-tab-bar', 'tour.mobileDockTitle', 'tour.mobileDockDesc', null, 'top', '✦', 'global', true),
-    step('[data-tour="nav-courses"]', 'tour.stuCoursesNavTitle', 'tour.stuCoursesNavDesc', null, 'bottom', '📚', 'global'),
-    step('[data-tour="nav-assignments"]', 'tour.stuAssignNavTitle', 'tour.stuAssignNavDesc', null, 'bottom', '📝', 'global'),
-    step('[data-tour="nav-schedule"]', 'tour.stuSchedNavTitle', 'tour.stuSchedNavDesc', null, 'bottom', '📅', 'global'),
-    step('[data-tour="nav-materials"], .bottom-tab-bar [data-tour="nav-more"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '📄', 'global'),
-    step('[data-tour="nav-grades"]', 'tour.stuGradesNavTitle', 'tour.stuGradesNavDesc', null, 'bottom', '📊', 'global'),
+    step('[data-tour="nav-courses"]', 'tour.stuCoursesNavTitle', 'tour.stuCoursesNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-assignments"]', 'tour.stuAssignNavTitle', 'tour.stuAssignNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-schedule"]', 'tour.stuSchedNavTitle', 'tour.stuSchedNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-materials"], .bottom-tab-bar [data-tour="nav-more"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-grades"]', 'tour.stuGradesNavTitle', 'tour.stuGradesNavDesc', null, 'bottom', '', 'global'),
     ...SHARED_TOOLBAR_STEPS,
-    step('.navbar-profile, .bottom-tab-bar [data-tour="nav-more"]', 'tour.stuProfileTitle', 'tour.stuProfileDesc', null, 'bottom', '👤', 'global'),
+    step('.navbar-profile, .bottom-tab-bar [data-tour="nav-more"]', 'tour.stuProfileTitle', 'tour.stuProfileDesc', null, 'bottom', '', 'global'),
 
     // /dashboard
-    step('.stats-grid', 'tour.stuStatsTitle', 'tour.stuStatsDesc', '/dashboard', 'bottom', '📊', '/dashboard'),
-    step('.gpa-card', 'tour.stuGpaTitle', 'tour.stuGpaDesc', null, 'right', '🎯', '/dashboard'),
-    step('.credit-eligibility-card', 'tour.stuCreditsTitle', 'tour.stuCreditsDesc', null, 'left', '📋', '/dashboard', true),
-    step('.dashboard-sections .section:nth-of-type(1)', 'tour.stuRecentMatTitle', 'tour.stuRecentMatDesc', null, 'top', '📚', '/dashboard', true),
-    step('.dashboard-sections .section:nth-of-type(2)', 'tour.stuCurrentCoursesTitle', 'tour.stuCurrentCoursesDesc', null, 'top', '📖', '/dashboard', true),
-    step('.dashboard-sections .section:nth-of-type(3)', 'tour.stuRecentGradesTitle', 'tour.stuRecentGradesDesc', null, 'top', '🎓', '/dashboard', true),
+    step('.stats-grid', 'tour.stuStatsTitle', 'tour.stuStatsDesc', '/dashboard', 'bottom', '', '/dashboard'),
+    step('.gpa-card', 'tour.stuGpaTitle', 'tour.stuGpaDesc', null, 'right', '', '/dashboard'),
+    step('.credit-eligibility-card', 'tour.stuCreditsTitle', 'tour.stuCreditsDesc', null, 'left', '', '/dashboard', true),
+    step('.dashboard-sections .section:nth-of-type(1)', 'tour.stuRecentMatTitle', 'tour.stuRecentMatDesc', null, 'top', '', '/dashboard', true),
+    step('.dashboard-sections .section:nth-of-type(2)', 'tour.stuCurrentCoursesTitle', 'tour.stuCurrentCoursesDesc', null, 'top', '', '/dashboard', true),
+    step('.dashboard-sections .section:nth-of-type(3)', 'tour.stuRecentGradesTitle', 'tour.stuRecentGradesDesc', null, 'top', '', '/dashboard', true),
 
     // /courses
-    step('.courses-page > h1, .courses-page', 'tour.stuCoursesPageTitle', 'tour.stuCoursesPageDesc', '/courses', 'bottom', '📚', '/courses'),
-    step('.course-item, .courses-list', 'tour.stuCourseCardTitle', 'tour.stuCourseCardDesc', null, 'top', '📖', '/courses'),
+    step('.courses-page > h1, .courses-page', 'tour.stuCoursesPageTitle', 'tour.stuCoursesPageDesc', '/courses', 'bottom', '', '/courses'),
+    step('.course-item, .courses-list', 'tour.stuCourseCardTitle', 'tour.stuCourseCardDesc', null, 'top', '', '/courses'),
 
     // /assignments
-    step('.asgn-header, .assignments-page', 'tour.stuAssignPageTitle', 'tour.stuAssignPageDesc', '/assignments', 'bottom', '📝', '/assignments'),
-    step('.assignments-page .grade-mode-toggle, .grade-mode-toggle', 'tour.stuAssignTabsTitle', 'tour.stuAssignTabsDesc', null, 'bottom', '🔁', '/assignments'),
-    step('.asgn-filters', 'tour.stuAssignFiltersTitle', 'tour.stuAssignFiltersDesc', null, 'bottom', '🔍', '/assignments'),
-    step('.asgn-card, .asgn-list, .asgn-empty', 'tour.stuAssignCardTitle', 'tour.stuAssignCardDesc', null, 'top', '📋', '/assignments'),
-    step('.asgn-quiz-section, .assignments-page .grade-mode-toggle', 'tour.stuQuizTitle', 'tour.stuQuizDesc', '/assignments?tab=quizzes', 'bottom', '⏱️', '/assignments'),
+    step('.asgn-header, .assignments-page', 'tour.stuAssignPageTitle', 'tour.stuAssignPageDesc', '/assignments', 'bottom', '', '/assignments'),
+    step('.assignments-page .grade-mode-toggle, .grade-mode-toggle', 'tour.stuAssignTabsTitle', 'tour.stuAssignTabsDesc', null, 'bottom', '', '/assignments'),
+    step('.asgn-filters', 'tour.stuAssignFiltersTitle', 'tour.stuAssignFiltersDesc', null, 'bottom', '', '/assignments'),
+    step('.asgn-card, .asgn-list, .asgn-empty', 'tour.stuAssignCardTitle', 'tour.stuAssignCardDesc', null, 'top', '', '/assignments'),
+    step('.asgn-quiz-section, .assignments-page .grade-mode-toggle', 'tour.stuQuizTitle', 'tour.stuQuizDesc', '/assignments?tab=quizzes', 'bottom', '⏱', '/assignments'),
 
     // /schedule
-    step('.sched-header, .sched-page', 'tour.stuSchedPageTitle', 'tour.stuSchedPageDesc', '/schedule', 'bottom', '📅', '/schedule'),
-    step('.sched-summary', 'tour.stuSchedSummaryTitle', 'tour.stuSchedSummaryDesc', null, 'bottom', '🏷️', '/schedule', true),
-    step('.sched-slot, .sched-week, .sched-empty', 'tour.stuSchedSlotTitle', 'tour.stuSchedSlotDesc', null, 'top', '🗓️', '/schedule'),
+    step('.sched-header, .sched-page', 'tour.stuSchedPageTitle', 'tour.stuSchedPageDesc', '/schedule', 'bottom', '', '/schedule'),
+    step('.sched-summary', 'tour.stuSchedSummaryTitle', 'tour.stuSchedSummaryDesc', null, 'bottom', '', '/schedule', true),
+    step('.sched-slot, .sched-week, .sched-empty', 'tour.stuSchedSlotTitle', 'tour.stuSchedSlotDesc', null, 'top', '', '/schedule'),
 
     // /materials
-    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/materials', 'bottom', '📄', '/materials'),
-    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '🔍', '/materials'),
-    step('.vm-course-group, .vm-groups, .vm-empty', 'tour.stuMatGroupsTitle', 'tour.stuMatGroupsDesc', null, 'top', '📁', '/materials'),
+    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/materials', 'bottom', '', '/materials'),
+    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '', '/materials'),
+    step('.vm-course-group, .vm-groups, .vm-empty', 'tour.stuMatGroupsTitle', 'tour.stuMatGroupsDesc', null, 'top', '', '/materials'),
 
     // /grades
-    step('.grades-header, .gpa-display', 'tour.stuGradesPageTitle', 'tour.stuGradesPageDesc', '/grades', 'bottom', '📊', '/grades'),
-    step('.grades-page .grade-mode-toggle, .grade-mode-toggle', 'tour.stuGradesModeTitle', 'tour.stuGradesModeDesc', null, 'bottom', '🎓', '/grades'),
-    step('.semesters-container, .grades-table-container, .empty-message', 'tour.stuGradesTableTitle', 'tour.stuGradesTableDesc', null, 'top', '📑', '/grades'),
+    step('.grades-header, .gpa-display', 'tour.stuGradesPageTitle', 'tour.stuGradesPageDesc', '/grades', 'bottom', '', '/grades'),
+    step('.grades-page .grade-mode-toggle, .grade-mode-toggle', 'tour.stuGradesModeTitle', 'tour.stuGradesModeDesc', null, 'bottom', '', '/grades'),
+    step('.semesters-container, .grades-table-container, .empty-message', 'tour.stuGradesTableTitle', 'tour.stuGradesTableDesc', null, 'top', '', '/grades'),
 
     // /profile
-    step('.profile-avatar-section', 'tour.stuProfAvatarTitle', 'tour.stuProfAvatarDesc', '/profile', 'bottom', '🪪', '/profile'),
-    step('.profile-info-grid', 'tour.stuProfInfoTitle', 'tour.stuProfInfoDesc', null, 'top', '📋', '/profile'),
-    step('.profile-pwd-section', 'tour.stuProfPwdTitle', 'tour.stuProfPwdDesc', null, 'top', '🔑', '/profile'),
+    step('.profile-avatar-section', 'tour.stuProfAvatarTitle', 'tour.stuProfAvatarDesc', '/profile', 'bottom', '', '/profile'),
+    step('.profile-info-grid', 'tour.stuProfInfoTitle', 'tour.stuProfInfoDesc', null, 'top', '', '/profile'),
+    step('.profile-pwd-section', 'tour.stuProfPwdTitle', 'tour.stuProfPwdDesc', null, 'top', '', '/profile'),
 
-    step(null, 'tour.stuDoneTitle', 'tour.stuDoneDesc', null, 'center', '🎉', 'global'),
+    step(null, 'tour.stuDoneTitle', 'tour.stuDoneDesc', null, 'center', '', 'global'),
   ],
 
   superadmin: [
-    step(null, 'tour.saWelcomeTitle', 'tour.saWelcomeDesc', '/admin/dashboard', 'center', '👑', 'global'),
-    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '🏠', 'global'),
+    step(null, 'tour.saWelcomeTitle', 'tour.saWelcomeDesc', '/admin/dashboard', 'center', '', 'global'),
+    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '', 'global'),
     step('.bottom-tab-bar', 'tour.mobileDockTitle', 'tour.mobileDockDesc', null, 'top', '✦', 'global', true),
-    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '👨‍🎓', 'global'),
-    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '📝', 'global'),
-    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '📚', 'global'),
-    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '📅', 'global'),
-    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '⚙️', 'global'),
+    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '', 'global'),
     ...SHARED_TOOLBAR_STEPS,
 
     // /admin/dashboard
-    step('.adash-header', 'tour.staffDashHeaderTitle', 'tour.staffDashHeaderDesc', '/admin/dashboard', 'bottom', '👑', '/admin/dashboard'),
-    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', null, 'bottom', '📊', '/admin/dashboard'),
-    step('.adash-actions-grid', 'tour.staffActionsTitle', 'tour.staffActionsDesc', null, 'top', '⚡', '/admin/dashboard'),
-    step('.adash-bottom-grid', 'tour.staffDashBottomTitle', 'tour.staffDashBottomDesc', null, 'top', '👥', '/admin/dashboard', true),
+    step('.adash-header', 'tour.staffDashHeaderTitle', 'tour.staffDashHeaderDesc', '/admin/dashboard', 'bottom', '', '/admin/dashboard'),
+    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', null, 'bottom', '', '/admin/dashboard'),
+    step('.adash-actions-grid', 'tour.staffActionsTitle', 'tour.staffActionsDesc', null, 'top', '', '/admin/dashboard'),
+    step('.adash-bottom-grid', 'tour.staffDashBottomTitle', 'tour.staffDashBottomDesc', null, 'top', '', '/admin/dashboard', true),
 
     // /admin/view-students
-    step('.view-students-header, .view-students', 'tour.staffStudentsPageTitle', 'tour.staffStudentsPageDesc', '/admin/view-students', 'bottom', '👨‍🎓', '/admin/view-students'),
-    step('.filters-section', 'tour.staffStudentsFilterTitle', 'tour.staffStudentsFilterDesc', null, 'bottom', '🔍', '/admin/view-students'),
-    step('.students-grid, .no-results', 'tour.staffStudentsGridTitle', 'tour.staffStudentsGridDesc', null, 'top', '🪪', '/admin/view-students'),
+    step('.view-students-header, .view-students', 'tour.staffStudentsPageTitle', 'tour.staffStudentsPageDesc', '/admin/view-students', 'bottom', '', '/admin/view-students'),
+    step('.filters-section', 'tour.staffStudentsFilterTitle', 'tour.staffStudentsFilterDesc', null, 'bottom', '', '/admin/view-students'),
+    step('.students-grid, .no-results', 'tour.staffStudentsGridTitle', 'tour.staffStudentsGridDesc', null, 'top', '', '/admin/view-students'),
 
     // /admin/manage-grades
-    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '📝', '/admin/manage-grades'),
-    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '📊', '/admin/manage-grades'),
+    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '', '/admin/manage-grades'),
+    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '', '/admin/manage-grades'),
 
     // /admin/assignments
-    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '📝', '/admin/assignments'),
-    step('.ma-page .grade-mode-toggle, .grade-mode-toggle', 'tour.staffAssignTabsTitle', 'tour.staffAssignTabsDesc', null, 'bottom', '🔁', '/admin/assignments'),
-    step('.ma-list, .ma-empty', 'tour.staffAssignListTitle', 'tour.staffAssignListDesc', null, 'top', '📥', '/admin/assignments'),
-    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '🛡️', '/admin/assignments'),
+    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '', '/admin/assignments'),
+    step('.ma-page .grade-mode-toggle, .grade-mode-toggle', 'tour.staffAssignTabsTitle', 'tour.staffAssignTabsDesc', null, 'bottom', '', '/admin/assignments'),
+    step('.ma-list, .ma-empty', 'tour.staffAssignListTitle', 'tour.staffAssignListDesc', null, 'top', '', '/admin/assignments'),
+    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '', '/admin/assignments'),
 
     // /admin/schedule-config
-    step('.sc-header, .sc-page', 'tour.staffSchedConfigTitle', 'tour.staffSchedConfigDesc', '/admin/schedule-config', 'bottom', '⚙️', '/admin/schedule-config'),
-    step('.sc-tabs', 'tour.staffSchedConfigTabsTitle', 'tour.staffSchedConfigTabsDesc', null, 'bottom', '🗂️', '/admin/schedule-config'),
-    step('.sc-grid, .sc-staff-list', 'tour.staffSchedConfigGridTitle', 'tour.staffSchedConfigGridDesc', null, 'top', '🏛️', '/admin/schedule-config'),
+    step('.sc-header, .sc-page', 'tour.staffSchedConfigTitle', 'tour.staffSchedConfigDesc', '/admin/schedule-config', 'bottom', '', '/admin/schedule-config'),
+    step('.sc-tabs', 'tour.staffSchedConfigTabsTitle', 'tour.staffSchedConfigTabsDesc', null, 'bottom', '', '/admin/schedule-config'),
+    step('.sc-grid, .sc-staff-list', 'tour.staffSchedConfigGridTitle', 'tour.staffSchedConfigGridDesc', null, 'top', '', '/admin/schedule-config'),
 
     // /admin/schedule
-    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '📅', '/admin/schedule'),
-    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '🧭', '/admin/schedule'),
-    step('.vs-filters, .vs-group-picker', 'tour.staffSchedFiltersTitle', 'tour.staffSchedFiltersDesc', null, 'bottom', '🔍', '/admin/schedule', true),
+    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '', '/admin/schedule'),
+    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '', '/admin/schedule'),
+    step('.vs-filters, .vs-group-picker', 'tour.staffSchedFiltersTitle', 'tour.staffSchedFiltersDesc', null, 'bottom', '', '/admin/schedule', true),
 
     // /admin/create-course
-    step('.create-course-header, .create-course', 'tour.staffCreateCourseTitle', 'tour.staffCreateCourseDesc', '/admin/create-course', 'bottom', '➕', '/admin/create-course'),
-    step('.course-form', 'tour.staffCreateCourseFormTitle', 'tour.staffCreateCourseFormDesc', null, 'top', '📋', '/admin/create-course'),
+    step('.create-course-header, .create-course', 'tour.staffCreateCourseTitle', 'tour.staffCreateCourseDesc', '/admin/create-course', 'bottom', '', '/admin/create-course'),
+    step('.course-form', 'tour.staffCreateCourseFormTitle', 'tour.staffCreateCourseFormDesc', null, 'top', '', '/admin/create-course'),
 
     // /admin/upload-material
-    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '📤', '/admin/upload-material'),
-    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '📎', '/admin/upload-material'),
+    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '', '/admin/upload-material'),
+    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '', '/admin/upload-material'),
 
     // /admin/view-materials
-    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '📄', '/admin/view-materials'),
-    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '🔍', '/admin/view-materials'),
-    step('.vm-course-group, .vm-groups, .vm-empty', 'tour.stuMatGroupsTitle', 'tour.stuMatGroupsDesc', null, 'top', '📁', '/admin/view-materials'),
+    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '', '/admin/view-materials'),
+    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '', '/admin/view-materials'),
+    step('.vm-course-group, .vm-groups, .vm-empty', 'tour.stuMatGroupsTitle', 'tour.stuMatGroupsDesc', null, 'top', '', '/admin/view-materials'),
 
     // /admin/grade-statistics
-    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '📈', '/admin/grade-statistics'),
-    step('.gs-kpi-row', 'tour.staffStatsKpiTitle', 'tour.staffStatsKpiDesc', null, 'bottom', '📊', '/admin/grade-statistics', true),
-    step('.grade-statistics .tabs', 'tour.staffStatsTabsTitle', 'tour.staffStatsTabsDesc', null, 'bottom', '🎓', '/admin/grade-statistics', true),
+    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '', '/admin/grade-statistics'),
+    step('.gs-kpi-row', 'tour.staffStatsKpiTitle', 'tour.staffStatsKpiDesc', null, 'bottom', '', '/admin/grade-statistics', true),
+    step('.grade-statistics .tabs', 'tour.staffStatsTabsTitle', 'tour.staffStatsTabsDesc', null, 'bottom', '', '/admin/grade-statistics', true),
 
     // /admin/staff
-    step('.ms-header, .ms-page', 'tour.staffManageTitle', 'tour.staffManageDesc', '/admin/staff', 'bottom', '👥', '/admin/staff'),
-    step('.ms-role-summary, .ms-filters', 'tour.staffManageCardsTitle', 'tour.staffManageCardsDesc', null, 'bottom', '🛡️', '/admin/staff'),
+    step('.ms-header, .ms-page', 'tour.staffManageTitle', 'tour.staffManageDesc', '/admin/staff', 'bottom', '', '/admin/staff'),
+    step('.ms-role-summary, .ms-filters', 'tour.staffManageCardsTitle', 'tour.staffManageCardsDesc', null, 'bottom', '', '/admin/staff'),
 
     // /admin/registration
-    step('.rp-header, .rp-page', 'tour.staffRegTitle', 'tour.staffRegDesc', '/admin/registration', 'bottom', '🗓️', '/admin/registration'),
-    step('.rp-list, .rp-empty', 'tour.staffRegListTitle', 'tour.staffRegListDesc', null, 'top', '🟢', '/admin/registration', true),
+    step('.rp-header, .rp-page', 'tour.staffRegTitle', 'tour.staffRegDesc', '/admin/registration', 'bottom', '', '/admin/registration'),
+    step('.rp-list, .rp-empty', 'tour.staffRegListTitle', 'tour.staffRegListDesc', null, 'top', '', '/admin/registration', true),
 
     // /admin/import-pdf
-    step('.import-header, .import-page', 'tour.staffImportTitle', 'tour.staffImportDesc', '/admin/import-pdf', 'bottom', '📥', '/admin/import-pdf'),
-    step('.import-types-grid', 'tour.staffImportTypesTitle', 'tour.staffImportTypesDesc', null, 'bottom', '📑', '/admin/import-pdf'),
-    step('.import-dropzone', 'tour.staffImportDropTitle', 'tour.staffImportDropDesc', null, 'top', '⬆️', '/admin/import-pdf', true),
+    step('.import-header, .import-page', 'tour.staffImportTitle', 'tour.staffImportDesc', '/admin/import-pdf', 'bottom', '', '/admin/import-pdf'),
+    step('.import-types-grid', 'tour.staffImportTypesTitle', 'tour.staffImportTypesDesc', null, 'bottom', '', '/admin/import-pdf'),
+    step('.import-dropzone', 'tour.staffImportDropTitle', 'tour.staffImportDropDesc', null, 'top', '⬆', '/admin/import-pdf', true),
 
     // /admin/export
-    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '📤', '/admin/export'),
-    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '🗄️', '/admin/export'),
-    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '🧩', '/admin/export'),
-    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '📊', '/admin/export'),
+    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '', '/admin/export'),
+    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '', '/admin/export'),
+    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '', '/admin/export'),
+    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '', '/admin/export'),
 
     // /admin/audit-logs
-    step('.al-header, .al-page', 'tour.staffAuditTitle', 'tour.staffAuditDesc', '/admin/audit-logs', 'bottom', '🛡️', '/admin/audit-logs'),
+    step('.al-header, .al-page', 'tour.staffAuditTitle', 'tour.staffAuditDesc', '/admin/audit-logs', 'bottom', '', '/admin/audit-logs'),
 
-    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '🎉', 'global'),
+    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '', 'global'),
   ],
 
   doctor: [
-    step(null, 'tour.docWelcomeTitle', 'tour.docWelcomeDesc', '/admin/dashboard', 'center', '🎓', 'global'),
-    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '🏠', 'global'),
+    step(null, 'tour.docWelcomeTitle', 'tour.docWelcomeDesc', '/admin/dashboard', 'center', '', 'global'),
+    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '', 'global'),
     step('.bottom-tab-bar', 'tour.mobileDockTitle', 'tour.mobileDockDesc', null, 'top', '✦', 'global', true),
-    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '👨‍🎓', 'global'),
-    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '📝', 'global'),
-    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '📚', 'global'),
-    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '📅', 'global'),
-    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '📋', 'global'),
+    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '', 'global'),
     ...SHARED_TOOLBAR_STEPS,
 
-    step('.adash-header', 'tour.staffDashHeaderTitle', 'tour.staffDashHeaderDesc', '/admin/dashboard', 'bottom', '🎓', '/admin/dashboard'),
-    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', null, 'bottom', '📊', '/admin/dashboard'),
-    step('.adash-actions-grid', 'tour.staffActionsTitle', 'tour.staffActionsDesc', null, 'top', '⚡', '/admin/dashboard'),
+    step('.adash-header', 'tour.staffDashHeaderTitle', 'tour.staffDashHeaderDesc', '/admin/dashboard', 'bottom', '', '/admin/dashboard'),
+    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', null, 'bottom', '', '/admin/dashboard'),
+    step('.adash-actions-grid', 'tour.staffActionsTitle', 'tour.staffActionsDesc', null, 'top', '', '/admin/dashboard'),
 
-    step('.view-students-header, .view-students', 'tour.staffStudentsPageTitle', 'tour.staffStudentsPageDesc', '/admin/view-students', 'bottom', '👨‍🎓', '/admin/view-students'),
-    step('.filters-section', 'tour.staffStudentsFilterTitle', 'tour.staffStudentsFilterDesc', null, 'bottom', '🔍', '/admin/view-students'),
+    step('.view-students-header, .view-students', 'tour.staffStudentsPageTitle', 'tour.staffStudentsPageDesc', '/admin/view-students', 'bottom', '', '/admin/view-students'),
+    step('.filters-section', 'tour.staffStudentsFilterTitle', 'tour.staffStudentsFilterDesc', null, 'bottom', '', '/admin/view-students'),
 
-    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '📝', '/admin/manage-grades'),
-    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '📊', '/admin/manage-grades'),
+    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '', '/admin/manage-grades'),
+    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '', '/admin/manage-grades'),
 
-    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '📅', '/admin/schedule'),
-    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '🧭', '/admin/schedule'),
+    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '', '/admin/schedule'),
+    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '', '/admin/schedule'),
 
-    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '📝', '/admin/assignments'),
-    step('.ma-list, .ma-empty', 'tour.staffAssignListTitle', 'tour.staffAssignListDesc', null, 'top', '📥', '/admin/assignments'),
-    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '🛡️', '/admin/assignments'),
+    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '', '/admin/assignments'),
+    step('.ma-list, .ma-empty', 'tour.staffAssignListTitle', 'tour.staffAssignListDesc', null, 'top', '', '/admin/assignments'),
+    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '', '/admin/assignments'),
 
-    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '📤', '/admin/upload-material'),
-    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '📎', '/admin/upload-material'),
+    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '', '/admin/upload-material'),
+    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '', '/admin/upload-material'),
 
-    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '📄', '/admin/view-materials'),
-    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '🔍', '/admin/view-materials'),
+    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '', '/admin/view-materials'),
+    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '', '/admin/view-materials'),
 
-    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '📈', '/admin/grade-statistics'),
-    step('.gs-kpi-row', 'tour.staffStatsKpiTitle', 'tour.staffStatsKpiDesc', null, 'bottom', '📊', '/admin/grade-statistics', true),
+    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '', '/admin/grade-statistics'),
+    step('.gs-kpi-row', 'tour.staffStatsKpiTitle', 'tour.staffStatsKpiDesc', null, 'bottom', '', '/admin/grade-statistics', true),
 
-    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '📤', '/admin/export'),
-    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '🗄️', '/admin/export'),
-    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '🧩', '/admin/export'),
-    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '📊', '/admin/export'),
+    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '', '/admin/export'),
+    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '', '/admin/export'),
+    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '', '/admin/export'),
+    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '', '/admin/export'),
 
-    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '🎉', 'global'),
+    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '', 'global'),
   ],
 
   assistant: [
-    step(null, 'tour.asstWelcomeTitle', 'tour.asstWelcomeDesc', '/admin/dashboard', 'center', '📋', 'global'),
-    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '🏠', 'global'),
+    step(null, 'tour.asstWelcomeTitle', 'tour.asstWelcomeDesc', '/admin/dashboard', 'center', '', 'global'),
+    step('.navbar-logo', 'tour.homeTitle', 'tour.homeDesc', null, 'bottom', '', 'global'),
     step('.bottom-tab-bar', 'tour.mobileDockTitle', 'tour.mobileDockDesc', null, 'top', '✦', 'global', true),
-    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '👨‍🎓', 'global'),
-    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '📝', 'global'),
-    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '📚', 'global'),
-    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '📅', 'global'),
-    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '📋', 'global'),
+    step('[data-tour="nav-students"]', 'tour.staffStudentsNavTitle', 'tour.staffStudentsNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-manageGrades"]', 'tour.staffGradesNavTitle', 'tour.staffGradesNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-viewMaterials"]', 'tour.stuMatNavTitle', 'tour.stuMatNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-schedule"]', 'tour.staffSchedNavTitle', 'tour.staffSchedNavDesc', null, 'bottom', '', 'global'),
+    step('[data-tour="nav-more"]', 'tour.staffMoreNavTitle', 'tour.staffMoreNavDesc', null, 'bottom', '', 'global'),
     ...SHARED_TOOLBAR_STEPS,
 
-    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', '/admin/dashboard', 'bottom', '📊', '/admin/dashboard'),
-    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '📅', '/admin/schedule'),
-    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '🧭', '/admin/schedule'),
-    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '📄', '/admin/view-materials'),
-    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '🔍', '/admin/view-materials'),
-    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '📤', '/admin/upload-material'),
-    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '📎', '/admin/upload-material'),
-    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '📝', '/admin/assignments'),
-    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '🛡️', '/admin/assignments'),
-    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '📝', '/admin/manage-grades'),
-    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '📊', '/admin/manage-grades'),
-    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '📈', '/admin/grade-statistics'),
+    step('.adash-kpi-grid', 'tour.staffKpiTitle', 'tour.staffKpiDesc', '/admin/dashboard', 'bottom', '', '/admin/dashboard'),
+    step('.vs-header, .vs-page', 'tour.staffMasterSchedTitle', 'tour.staffMasterSchedDesc', '/admin/schedule', 'bottom', '', '/admin/schedule'),
+    step('.vs-tabs', 'tour.staffSchedTabsTitle', 'tour.staffSchedTabsDesc', null, 'bottom', '', '/admin/schedule'),
+    step('.vm-header, .view-materials', 'tour.stuMatPageTitle', 'tour.stuMatPageDesc', '/admin/view-materials', 'bottom', '', '/admin/view-materials'),
+    step('.vm-filters', 'tour.stuMatFiltersTitle', 'tour.stuMatFiltersDesc', null, 'bottom', '', '/admin/view-materials'),
+    step('.upload-material-header, .upload-material', 'tour.staffUploadMatTitle', 'tour.staffUploadMatDesc', '/admin/upload-material', 'bottom', '', '/admin/upload-material'),
+    step('.upload-form', 'tour.staffUploadFormTitle', 'tour.staffUploadFormDesc', null, 'top', '', '/admin/upload-material'),
+    step('.ma-header, .ma-page', 'tour.staffAssignTitle', 'tour.staffAssignDesc', '/admin/assignments', 'bottom', '', '/admin/assignments'),
+    step('.ma-header, .ma-list', 'tour.staffQuizTitle', 'tour.staffQuizDesc', '/admin/assignments?tab=quizzes', 'bottom', '', '/admin/assignments'),
+    step('.manage-grades h1, .manage-grades', 'tour.staffGradesPageTitle', 'tour.staffGradesPageDesc', '/admin/manage-grades', 'bottom', '', '/admin/manage-grades'),
+    step('.manage-grades .form-section', 'tour.staffGradesFormTitle', 'tour.staffGradesFormDesc', null, 'top', '', '/admin/manage-grades'),
+    step('.statistics-header, .grade-statistics', 'tour.staffStatsTitle', 'tour.staffStatsDesc', '/admin/grade-statistics', 'bottom', '', '/admin/grade-statistics'),
 
-    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '📤', '/admin/export'),
-    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '🗄️', '/admin/export'),
-    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '🧩', '/admin/export'),
-    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '📊', '/admin/export'),
+    step('.export-header, .export-page', 'tour.staffExportHeaderTitle', 'tour.staffExportHeaderDesc', '/admin/export', 'bottom', '', '/admin/export'),
+    step('.export-types-grid', 'tour.staffExportTypesTitle', 'tour.staffExportTypesDesc', null, 'bottom', '', '/admin/export'),
+    step('.export-controls-card', 'tour.staffExportControlsTitle', 'tour.staffExportControlsDesc', null, 'top', '', '/admin/export'),
+    step('.export-preview-card', 'tour.staffExportPreviewTitle', 'tour.staffExportPreviewDesc', null, 'top', '', '/admin/export'),
 
-    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '🎉', 'global'),
+    step(null, 'tour.staffDoneTitle', 'tour.staffDoneDesc', null, 'center', '', 'global'),
   ],
 };
 

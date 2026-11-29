@@ -90,7 +90,7 @@ const CreateCourse = () => {
   return (
     <div className="create-course">
       <div className="create-course-header">
-        <h1>➕ {t('createCourse.title')}</h1>
+        <h1>{t('createCourse.title')}</h1>
         <p>{t('createCourse.subtitle')}</p>
       </div>
 
@@ -178,7 +178,7 @@ const CreateCourse = () => {
                 onChange={e => setFormData({ ...formData, hasPractical: e.target.checked })}
                 style={{ width:18, height:18, cursor:'pointer' }}
               />
-              <span>🔬 <strong>{t('createCourse.hasPractical')}</strong></span>
+              <span><strong>{t('createCourse.hasPractical')}</strong></span>
             </label>
             <small style={{ color:'#64748b', marginTop:4, display:'block', paddingLeft:28 }}>
               {t('createCourse.hasPracticalHint')}

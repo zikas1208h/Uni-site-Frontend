@@ -194,7 +194,7 @@ const RegistrationPeriods = () => {
 
       {periods.length === 0 ? (
         <div className="rp-empty">
-          <span>🗓️</span>
+          
           <p>{t('registration.noPeriodsFound')}</p>
           <button className="rp-btn rp-btn-primary" onClick={openCreate}>{t('registration.createFirst')}</button>
         </div>

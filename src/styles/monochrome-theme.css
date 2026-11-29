@@ -136,3 +136,36 @@ body.dark-mode .gs-kpi {
 body.dark-mode .gs-kpi {
   background: #141414;
 }
+
+/* Additional admin & secondary page monochrome harmonizer */
+body .sc-btn--gold,
+body .upload-material .btn-primary,
+body .ms-doctor-avatar,
+body .gs-hero,
+body .import-type-card.selected .import-type-check {
+  background: var(--btn-primary-bg) !important;
+  color: var(--btn-primary-color) !important;
+  border-color: var(--btn-primary-bg) !important;
+}
+
+body .sc-gen-filter,
+body .sc-staff-count,
+body .sc-badge--info {
+  border-color: var(--border-color) !important;
+  color: var(--text-primary) !important;
+}
+
+body .import-dropzone:hover,
+body .import-dropzone.dragging,
+body .import-type-card.selected,
+body .comp-add-btn:hover {
+  border-color: var(--border-strong) !important;
+  background: var(--hover-bg) !important;
+}
+
+body .import-drop-text span,
+body .gs-stat-val,
+body .comp-add-btn:hover,
+body .upload-material .upload-icon {
+  color: var(--text-primary) !important;
+}

@@ -258,7 +258,7 @@ const ManageAssignments = () => {
       (updated.data || []).forEach(s => { fs[s._id] = { feedback: s.feedback || '', marks: s.marks ?? '', saving: false }; });
       setFeedbackState(fs);
     } catch (e) {
-      setMarkAllResult(`⚠️ ${e.response?.data?.message || t('manageAssignments.failedMarkAll')}`);
+      setMarkAllResult(`${e.response?.data?.message || t('manageAssignments.failedMarkAll')}`);
     } finally { setMarkingAll(false); }
   };
 
@@ -519,8 +519,8 @@ const ManageAssignments = () => {
                     accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.xlsx"
                     onChange={e => setFile(e.target.files[0] || null)} />
                   {file
-                    ? <><span>📎</span><span>{file.name}</span><span className="ma-file-size">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></>
-                    : <><span>📁</span><span>{t('manageAssignments.clickAttach')}</span><span className="ma-file-hint">PDF, DOC, PPT, ZIP…</span></>
+                    ? <><span>{file.name}</span><span className="ma-file-size">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></>
+                    : <><span>{t('manageAssignments.clickAttach')}</span><span className="ma-file-hint">PDF, DOC, PPT, ZIP…</span></>
                   }
                 </div>
               </div>
@@ -547,7 +547,7 @@ const ManageAssignments = () => {
                 <span className="ma-course-name">{qz.course?.courseName}</span>
               </div>
               <div className="ma-row-main">
-                <p className="ma-row-title">⏱️ {qz.title}</p>
+                <p className="ma-row-title">⏱ {qz.title}</p>
                 <p className="ma-row-desc">
                   {t('manageAssignments.quizSummary', {
                     questions: qz.questionCount,
@@ -676,8 +676,8 @@ const ManageAssignments = () => {
                             <div className="ma-sub-info">
                               <p className="ma-sub-name">{s.student?.firstName} {s.student?.lastName}</p>
                               <p className="ma-sub-id">{s.student?.studentId}</p>
-                              <p className="ma-sub-file">📎 {s.fileName}</p>
-                              <p className="ma-sub-date">🕐 {new Date(s.submittedAt).toLocaleString('en-GB')}</p>
+                              <p className="ma-sub-file">{s.fileName}</p>
+                              <p className="ma-sub-date">{new Date(s.submittedAt).toLocaleString('en-GB')}</p>
                               <span className="ma-sub-status" style={{ color: statusColor, background: statusColor + '18', border: `1px solid ${statusColor}30` }}>
                                 {t(`manageAssignments.status_${s.status}`) || s.status}
                               </span>

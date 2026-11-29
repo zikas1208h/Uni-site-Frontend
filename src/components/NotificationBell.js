@@ -385,7 +385,7 @@ const NotificationBell = () => {
             handleItemNavigate(current);
           }}
         >
-          <span className="nb-toast-icon">{TYPE_ICON[toast.type] || '🔔'}</span>
+          <span className="nb-toast-icon">{TYPE_ICON[toast.type] || <Icon name="bell" size={16} />}</span>
           <div className="nb-toast-body">
             <div className="nb-toast-title">{toast.title}</div>
             <div className="nb-toast-msg">{toast.message}</div>
@@ -434,7 +434,7 @@ const NotificationBell = () => {
                   className={`nb-item ${n.isRead ? '' : 'unread'}`}
                 >
                   <div className="nb-item-icon">
-                    {TYPE_ICON[n.type] || '🔔'}
+                    {TYPE_ICON[n.type] || <Icon name="bell" size={16} />}
                   </div>
                   <div className="nb-item-body" onClick={() => handleItemNavigate(n)}>
                     <p className="nb-item-title">{n.title}</p>

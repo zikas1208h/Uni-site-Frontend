@@ -6,7 +6,7 @@ import { useFeedback } from '../context/FeedbackContext';
 import './Assignments.css';
 
 const SUBMISSION_ICONS = {
-  link: '🔗', email: '📧', upload: '📤', inclass: '🏫', other: '📋', none: '🚫',
+  link: '', email: '', upload: '', inclass: '', other: '', none: '',
 };
 const SUBMISSION_LABEL_KEYS = {
   link: 'assignments.subLink',
@@ -16,7 +16,7 @@ const SUBMISSION_LABEL_KEYS = {
   other: 'assignments.subOther',
   none: 'assignments.subNone',
 };
-const EXAM_TYPE_ICONS = { quiz: '📋', midterm: '📄', final: '🎓', none: '📅' };
+const EXAM_TYPE_ICONS = { quiz: '', midterm: '', final: '', none: '' };
 const EXAM_TYPE_LABEL_KEYS = {
   quiz: 'assignments.quiz',
   midterm: 'assignments.midtermExam',
@@ -168,7 +168,7 @@ const Assignments = () => {
 
   if (error) return (
     <div className="assignments-page">
-      <div className="asgn-error"><span>⚠️</span><p>{error}</p><button onClick={loadAssignments}>🔄 {t('gradeStats.retry')}</button></div>
+      <div className="asgn-error"><p>{error}</p><button onClick={loadAssignments}>{t('gradeStats.retry')}</button></div>
     </div>
   );
 
@@ -176,7 +176,7 @@ const Assignments = () => {
     <div className="assignments-page">
       <div className="asgn-header">
         <div>
-          <h1>{activeTab === 'quizzes' ? `📋 ${t('assignments.myQuizzes')}` : `📝 ${t('assignments.myAssignments')}`}</h1>
+          <h1>{activeTab === 'quizzes' ? `${t('assignments.myQuizzes')}` : `${t('assignments.myAssignments')}`}</h1>
           <p>{t('assignments.title')}</p>
         </div>
         <div style={{ display:'flex', gap:12, alignItems:'center', flexWrap:'wrap' }}>
@@ -185,7 +185,7 @@ const Assignments = () => {
             <div className="asgn-stat upcoming"><span className="asgn-stat-val">{assignments.filter(a => (activeTab === 'quizzes' ? a.examType === 'quiz' : a.examType !== 'quiz') && new Date(a.deadline) >= new Date()).length + (activeTab === 'quizzes' ? onlineQuizzes.filter(q => new Date(q.endTime) >= new Date()).length : 0)}</span><span className="asgn-stat-lbl">{t('assignments.upcoming')}</span></div>
             <div className="asgn-stat overdue"><span className="asgn-stat-val">{assignments.filter(a => (activeTab === 'quizzes' ? a.examType === 'quiz' : a.examType !== 'quiz') && new Date(a.deadline) < new Date()).length}</span><span className="asgn-stat-lbl">{t('assignments.overdue')}</span></div>
           </div>
-          <button onClick={loadAssignments} style={{ padding:'8px 16px', background:'var(--card-bg)', border:'1px solid var(--border-color)', borderRadius:10, cursor:'pointer', fontSize:13, fontWeight:700, color:'var(--text-secondary)' }}>🔄 {t('common.refresh')}</button>
+          <button onClick={loadAssignments} style={{ padding:'8px 16px', background:'var(--card-bg)', border:'1px solid var(--border-color)', borderRadius:10, cursor:'pointer', fontSize:13, fontWeight:700, color:'var(--text-secondary)' }}>{t('common.refresh')}</button>
         </div>
       </div>
 
@@ -193,14 +193,14 @@ const Assignments = () => {
       <div className="grade-mode-toggle" style={{ marginBottom: 16 }}>
         <button className={`mode-btn ${activeTab === 'assignments' ? 'active' : ''}`}
           onClick={() => { setActiveTab('assignments'); setSearchParams({}); setSearch(''); setCourseFilter('all'); setStatusFilter('all'); }}>
-          📝 {t('assignments.assignmentsTab')}
+ {t('assignments.assignmentsTab')}
           <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
             {assignments.filter(a => a.examType !== 'quiz').length}
           </span>
         </button>
         <button className={`mode-btn ${activeTab === 'quizzes' ? 'active' : ''}`}
           onClick={() => { setActiveTab('quizzes'); setSearchParams({ tab: 'quizzes' }); setSearch(''); setCourseFilter('all'); setStatusFilter('all'); }}>
-          📋 {t('assignments.quizzesTab')}
+ {t('assignments.quizzesTab')}
           <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
             {assignments.filter(a => a.examType === 'quiz').length + onlineQuizzes.length}
           </span>
@@ -208,7 +208,7 @@ const Assignments = () => {
       </div>
 
       <div className="asgn-filters">
-        <input className="asgn-search" placeholder={`🔍 ${t('viewStudents.searchPlaceholder')}`} value={search} onChange={e => setSearch(e.target.value)} />
+        <input className="asgn-search" placeholder={`${t('viewStudents.searchPlaceholder')}`} value={search} onChange={e => setSearch(e.target.value)} />
         <select value={courseFilter} onChange={e => setCourseFilter(e.target.value)} className="asgn-select">
           <option value="all">{t('assignments.allCourses')}</option>
           {courses.map(c => (
@@ -224,7 +224,7 @@ const Assignments = () => {
 
       {activeTab === 'quizzes' && filteredOnlineQuizzes.length > 0 && (
         <div className="asgn-quiz-section">
-          <h2 className="asgn-quiz-heading">⏱️ {t('assignments.liveQuizzesHeading')}</h2>
+          <h2 className="asgn-quiz-heading">⏱ {t('assignments.liveQuizzesHeading')}</h2>
           <div className="asgn-quiz-grid">
             {filteredOnlineQuizzes.map((quiz) => {
               const ds = getDeadlineStatus(quiz.endTime, t);
@@ -282,7 +282,7 @@ const Assignments = () => {
 
       {filtered.length === 0 && (activeTab !== 'quizzes' || filteredOnlineQuizzes.length === 0) ? (
         <div className="asgn-empty">
-          <span>{activeTab === 'quizzes' ? '📋' : '📭'}</span>
+          <span>{activeTab === 'quizzes' ? '' : ''}</span>
           <h3>{activeTab === 'quizzes' ? t('assignments.noQuizzes') : t('assignments.noAssignments')}</h3>
           <p>{activeTab === 'quizzes'
             ? (assignments.filter(a => a.examType === 'quiz').length === 0 && onlineQuizzes.length === 0
@@ -306,7 +306,7 @@ const Assignments = () => {
                 <div className="asgn-card-header" onClick={() => handleExpand(a)}>
                   <div className="asgn-card-left">
                     <div className={`asgn-course-badge ${a.isAnnouncement ? 'exam-badge' : ''}`}>
-                      {a.isAnnouncement ? (EXAM_TYPE_ICONS[a.examType] || '📅') : ''} {a.course?.courseCode || 'N/A'}
+                      {a.isAnnouncement ? (EXAM_TYPE_ICONS[a.examType] || '') : ''} {a.course?.courseCode || 'N/A'}
                     </div>
                     <div className="asgn-card-info">
                       <h3 className="asgn-title">
@@ -319,7 +319,7 @@ const Assignments = () => {
                   <div className="asgn-card-right">
                     {sub?.existing && <span className="asgn-submitted-badge">✅ {t('assignments.submitted')}</span>}
                     <div className="asgn-deadline-badge" style={{ color: ds.color, background: ds.bg }}>
-                      {a.isAnnouncement ? '📅' : '⏰'} {a.isAnnouncement ? new Date(a.deadline).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : ds.label}
+                      {a.isAnnouncement ? '' : '⏰'} {a.isAnnouncement ? new Date(a.deadline).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}) : ds.label}
                     </div>
                     <div className="asgn-deadline-date">
                       {new Date(a.deadline).toLocaleString('en-GB', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' })}
@@ -331,7 +331,7 @@ const Assignments = () => {
                 {isOpen && (
                   <div className="asgn-card-body">
                     <div className="asgn-description">
-                      <h4>📋 {a.isAnnouncement ? t('assignments.quizNotice') : t('assignments.description')}</h4>
+                      <h4>{a.isAnnouncement ? t('assignments.quizNotice') : t('assignments.description')}</h4>
                       <p>{a.description}</p>
                     </div>
 
@@ -344,15 +344,15 @@ const Assignments = () => {
                           </div>
                           <div className="asgn-exam-item">
                             <span className="asgn-exam-lbl">{t('assignments.examDate')}</span>
-                            <span className="asgn-exam-val">📅 {new Date(a.deadline).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
+                            <span className="asgn-exam-val">{new Date(a.deadline).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</span>
                           </div>
-                          {a.examDuration && <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.duration')}</span><span className="asgn-exam-val">⏱️ {a.examDuration} {t('assignments.min')}</span></div>}
-                          {a.examLocation && <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.location')}</span><span className="asgn-exam-val">📍 {a.examLocation}</span></div>}
-                          <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.maxScore')}</span><span className="asgn-exam-val">🎯 {a.totalMarks} {t('assignments.pts')}</span></div>
+                          {a.examDuration && <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.duration')}</span><span className="asgn-exam-val">⏱ {a.examDuration} {t('assignments.min')}</span></div>}
+                          {a.examLocation && <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.location')}</span><span className="asgn-exam-val">{a.examLocation}</span></div>}
+                          <div className="asgn-exam-item"><span className="asgn-exam-lbl">{t('assignments.maxScore')}</span><span className="asgn-exam-val">{a.totalMarks} {t('assignments.pts')}</span></div>
                         </div>
                         {a.materialsCovered && (
                           <div className="asgn-materials-covered">
-                            <h4>📚 {t('assignments.material')}</h4>
+                            <h4>{t('assignments.material')}</h4>
                             <p>{a.materialsCovered}</p>
                           </div>
                         )}
@@ -369,56 +369,56 @@ const Assignments = () => {
 
                     {!a.isAnnouncement && a.submissionType !== 'upload' && a.submissionType !== 'none' && (
                       <div className="asgn-submit-box">
-                        <h4>📬 {t('assignments.howToSubmit')}</h4>
+                        <h4>{t('assignments.howToSubmit')}</h4>
                         {a.submissionDetails && <p className="asgn-submit-details">{a.submissionDetails}</p>}
-                        {isSafeHttpUrl(a.submissionLink) && <a href={a.submissionLink.trim()} target="_blank" rel="noopener noreferrer" className="asgn-submit-link">🔗 {t('assignments.openPortal')}</a>}
+                        {isSafeHttpUrl(a.submissionLink) && <a href={a.submissionLink.trim()} target="_blank" rel="noopener noreferrer" className="asgn-submit-link">{t('assignments.openPortal')}</a>}
                       </div>
                     )}
 
                     {!a.isAnnouncement && a.submissionType === 'upload' && (
                       <div className="asgn-upload-zone">
-                        <h4>📤 {t('assignments.submitAssignment')}</h4>
+                        <h4>{t('assignments.submitAssignment')}</h4>
                         {sub?.existing && !sub?.done && (
                           <div className="asgn-already-submitted">
                             <div className="asgn-already-icon">✅</div>
                             <div>
                               <p className="asgn-already-title">{t('assignments.submitted')}</p>
-                              <p className="asgn-already-file">📎 {sub.existing.fileName}</p>
+                              <p className="asgn-already-file">{sub.existing.fileName}</p>
                               <p className="asgn-already-date">{t('assignments.submittedOn', { date: new Date(sub.existing.submittedAt).toLocaleString('en-GB') })}</p>
-                              {sub.existing.feedback && <div className="asgn-feedback-box"><span className="asgn-feedback-label">📝 {t('assignments.feedbackLabel')}</span><span className="asgn-feedback-text">{sub.existing.feedback}</span></div>}
-                              {sub.existing.marks != null && <div className="asgn-marks-box">🎯 {t('assignments.marksLabel')} <strong>{sub.existing.marks} / {a.totalMarks}</strong></div>}
-                              <button type="button" onClick={() => downloadFile(`/submissions/download/${sub.existing._id}`, sub.existing.fileName).catch(() => toast(t('dashboard.downloadFailed'), 'error'))} className="asgn-download-own">📥 {t('assignments.downloadOwn')}</button>
+                              {sub.existing.feedback && <div className="asgn-feedback-box"><span className="asgn-feedback-label">{t('assignments.feedbackLabel')}</span><span className="asgn-feedback-text">{sub.existing.feedback}</span></div>}
+                              {sub.existing.marks != null && <div className="asgn-marks-box">{t('assignments.marksLabel')} <strong>{sub.existing.marks} / {a.totalMarks}</strong></div>}
+                              <button type="button" onClick={() => downloadFile(`/submissions/download/${sub.existing._id}`, sub.existing.fileName).catch(() => toast(t('dashboard.downloadFailed'), 'error'))} className="asgn-download-own">{t('assignments.downloadOwn')}</button>
                             </div>
                           </div>
                         )}
-                        {sub?.done && <div className="asgn-upload-success"><span>🎉</span><p>{t('assignments.submitSuccess')}</p></div>}
+                        {sub?.done && <div className="asgn-upload-success"><p>{t('assignments.submitSuccess')}</p></div>}
                         {!isOverdue && !sub?.done && (
                           <div className="asgn-uploader">
                             <label className={`asgn-file-drop ${sub?.file ? 'has-file' : ''}`} htmlFor={`file-${a._id}`}>
                               <input id={`file-${a._id}`} type="file" accept=".pdf,.doc,.docx,.zip" style={{ display:'none' }} onChange={e => handleFileSelect(a._id, e.target.files[0])} />
                               {sub?.file ? (
-                                <><span className="asgn-file-icon">📎</span><span className="asgn-file-name">{sub.file.name}</span><span className="asgn-file-size">({(sub.file.size/1024/1024).toFixed(2)} MB)</span></>
+                                <><span className="asgn-file-name">{sub.file.name}</span><span className="asgn-file-size">({(sub.file.size/1024/1024).toFixed(2)} MB)</span></>
                               ) : (
-                                <><span className="asgn-file-icon">📁</span><span className="asgn-file-prompt">{t('uploadMaterial.chooseFile')}</span><span className="asgn-file-hint">{t('assignments.fileHint')}</span></>
+                                <><span className="asgn-file-prompt">{t('uploadMaterial.chooseFile')}</span><span className="asgn-file-hint">{t('assignments.fileHint')}</span></>
                               )}
                             </label>
-                            {sub?.uploadError && <p className="asgn-upload-error">⚠️ {sub.uploadError}</p>}
+                            {sub?.uploadError && <p className="asgn-upload-error">{sub.uploadError}</p>}
                             <button className="asgn-upload-btn" disabled={!sub?.file || sub?.uploading} onClick={() => handleUpload(a._id)}>
-                              {sub?.uploading ? <><span className="asgn-btn-spinner" /> {t('assignments.uploading')}</> : `📤 ${t('assignments.submitAssignment')}`}
+                              {sub?.uploading ? <><span className="asgn-btn-spinner" /> {t('assignments.uploading')}</> : `${t('assignments.submitAssignment')}`}
                             </button>
                           </div>
                         )}
                         {isOverdue && !sub?.existing && !sub?.done && (
-                          <div className="asgn-overdue-note"><span>🔒</span><p>{t('assignments.closed')}</p></div>
+                          <div className="asgn-overdue-note"><p>{t('assignments.closed')}</p></div>
                         )}
                       </div>
                     )}
 
                     {a.fileName && (
                       <div className="asgn-attachment">
-                        <h4>📎 {a.isAnnouncement ? t('assignments.referenceFile') : t('assignments.assignmentFile')}</h4>
+                        <h4>{a.isAnnouncement ? t('assignments.referenceFile') : t('assignments.assignmentFile')}</h4>
                         <button type="button" onClick={() => downloadFile(`/assignments/download/${a._id}`, a.fileName).catch(() => toast(t('dashboard.downloadFailed'), 'error'))} className="asgn-download-btn">
-                          📥 {t('assignments.downloadFilePrefix')} {a.fileName}{a.fileSize ? ` (${(a.fileSize/1024/1024).toFixed(2)} MB)` : ''}
+ {t('assignments.downloadFilePrefix')} {a.fileName}{a.fileSize ? ` (${(a.fileSize/1024/1024).toFixed(2)} MB)` : ''}
                         </button>
                       </div>
                     )}

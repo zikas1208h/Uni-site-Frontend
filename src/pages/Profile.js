@@ -82,7 +82,7 @@ const Profile = () => {
       setPwdMsg({ text: '✅ ' + res.data.message, ok: true });
       setPwdForm({ current: '', next: '', confirm: '' });
     } catch (err) {
-      setPwdMsg({ text: '❌ ' + (err.response?.data?.message || 'Failed'), ok: false });
+      setPwdMsg({ text: '' + (err.response?.data?.message || 'Failed'), ok: false });
     }
     setPwdSaving(false);
     setTimeout(() => setPwdMsg({ text: '', ok: true }), 4000);
@@ -110,7 +110,7 @@ const Profile = () => {
   };
 
   if (loading) return <div className="loading">{t('common.loading')}</div>;
-  if (fetchError) return <div className="loading">⚠️ {fetchError}</div>;
+  if (fetchError) return <div className="loading">{fetchError}</div>;
   if (!profile) return <div className="loading">{t('common.noData')}</div>;
 
   const pfpSrc = profile.profilePicture
@@ -158,28 +158,28 @@ const Profile = () => {
         {/* Info Grid */}
         <div className="profile-info-grid">
           <div className="profile-info-item">
-            <span className="profile-info-icon">🪪</span>
+            
             <div>
               <p className="profile-info-label">{t('profile.studentId')}</p>
               <p className="profile-info-value">{profile.studentId}</p>
             </div>
           </div>
           <div className="profile-info-item">
-            <span className="profile-info-icon">✉️</span>
+            
             <div>
               <p className="profile-info-label">{t('profile.email')}</p>
               <p className="profile-info-value">{profile.email}</p>
             </div>
           </div>
           <div className="profile-info-item">
-            <span className="profile-info-icon">📚</span>
+            
             <div>
               <p className="profile-info-label">{t('profile.major')}</p>
               <p className="profile-info-value">{profile.major}</p>
             </div>
           </div>
           <div className="profile-info-item">
-            <span className="profile-info-icon">📅</span>
+            
             <div>
               <p className="profile-info-label">{t('profile.year')}</p>
               <p className="profile-info-value">{getSemesterLabel(profile.year)}</p>
@@ -187,7 +187,7 @@ const Profile = () => {
           </div>
           {profile.lectureGroup && (
             <div className="profile-info-item">
-              <span className="profile-info-icon">👥</span>
+              
               <div>
                 <p className="profile-info-label">{t('profile.group')}</p>
                 <p className="profile-info-value">{t('common.groupN', { n: profile.lectureGroup })}</p>
@@ -196,7 +196,7 @@ const Profile = () => {
           )}
           {profile.section && (
             <div className="profile-info-item">
-              <span className="profile-info-icon">🔬</span>
+              
               <div>
                 <p className="profile-info-label">{t('profile.section')}</p>
                 <p className="profile-info-value">{t('common.sectionN', { n: profile.section })}</p>
@@ -204,7 +204,7 @@ const Profile = () => {
             </div>
           )}
           <div className="profile-info-item">
-            <span className="profile-info-icon">📖</span>
+            
             <div>
               <p className="profile-info-label">{t('dashboard.enrolledCourses')}</p>
               <p className="profile-info-value">{profile.enrolledCourses?.length || 0} {t('common.courses')}</p>
@@ -218,7 +218,7 @@ const Profile = () => {
             </div>
           </div>
           <div className="profile-info-item">
-            <span className="profile-info-icon">🎓</span>
+            
             <div>
               <p className="profile-info-label">{t('dashboard.totalCredits')}</p>
               <p className="profile-info-value">{gpaData.totalCredits} {t('common.credits')}</p>
@@ -273,7 +273,7 @@ const Profile = () => {
         {/* Active Enrolled Courses */}
         {profile.enrolledCourses?.length > 0 && (
           <div className="profile-completed-section">
-            <h3 className="profile-section-title">📖 {t('studentProfile.enrolledCourses')}</h3>
+            <h3 className="profile-section-title">{t('studentProfile.enrolledCourses')}</h3>
             <div className="profile-completed-list">
               {profile.enrolledCourses.map((c) => (
                 <div key={c._id} className="profile-completed-item">
@@ -291,7 +291,7 @@ const Profile = () => {
 
         {/* Change Password */}
         <div className="profile-pwd-section">
-          <h3 className="profile-section-title">🔑 {t('profile.changePassword')}</h3>
+          <h3 className="profile-section-title">{t('profile.changePassword')}</h3>
           <form className="profile-pwd-form" onSubmit={handleChangePassword}>
             <input type="password" placeholder={t('profile.currentPassword')} value={pwdForm.current} onChange={e => setPwdForm({...pwdForm, current: e.target.value})} required />
             <input type="password" placeholder={t('profile.newPassword')} value={pwdForm.next} onChange={e => setPwdForm({...pwdForm, next: e.target.value})} required />

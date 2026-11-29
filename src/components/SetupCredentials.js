@@ -148,7 +148,7 @@ const SetupCredentials = ({ user, onComplete }) => {
     <div className="sc-overlay">
       <div className="sc-modal">
         <div className="sc-header">
-          <div className="sc-logo">🎓</div>
+          <div className="sc-logo"></div>
           <h1>{t('setup.title')}</h1>
           <p>{t('setup.welcomePrefix')} <strong>{user?.firstName}</strong>! {t('setup.welcomeSuffix')}</p>
         </div>
@@ -167,7 +167,7 @@ const SetupCredentials = ({ user, onComplete }) => {
           </div>
         )}
 
-        {error && <div className="sc-alert sc-alert--err">⚠️ {error}</div>}
+        {error && <div className="sc-alert sc-alert--err">{error}</div>}
         {info && <div className="sc-alert sc-alert--ok">✅ {info}</div>}
 
         {step === 1 && (
@@ -244,7 +244,7 @@ const SetupCredentials = ({ user, onComplete }) => {
                   autoFocus
                 />
                 <button type="button" className="sc-pwd-eye" onClick={() => setShowPwd((p) => !p)}>
-                  {showPwd ? '🙈' : '👁️'}
+                  {showPwd ? '' : ''}
                 </button>
               </div>
               {newPassword && (
@@ -284,7 +284,7 @@ const SetupCredentials = ({ user, onComplete }) => {
 
         {step === 'done' && (
           <div className="sc-done">
-            <div className="sc-done-icon">🎉</div>
+            
             <h2>{t('setup.doneTitle')}</h2>
             <p>{t('setup.doneDesc')}</p>
           </div>

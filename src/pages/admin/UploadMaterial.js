@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Upload, BookOpen, FolderUp } from 'lucide-react';
 import { courseAPI, materialAPI, authAPI } from '../../services/api';
 import { useAuth, isSuperAdmin } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -84,7 +85,10 @@ const UploadMaterial = () => {
   return (
     <div className="upload-material">
       <div className="upload-material-header">
-        <h1>📤 {t('uploadMaterial.title')}</h1>
+        <h1 style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <Upload size={26} />
+          {t('uploadMaterial.title')}
+        </h1>
         <p>{t('uploadMaterial.subtitle')}</p>
       </div>
 
@@ -93,7 +97,10 @@ const UploadMaterial = () => {
 
       <form onSubmit={handleSubmit} className="upload-form">
         <div className="form-section">
-          <h2>📚 {t('uploadMaterial.title')}</h2>
+          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <BookOpen size={18} />
+            {t('uploadMaterial.title')}
+          </h2>
 
           <div className="form-group">
             <label htmlFor="course">{t('uploadMaterial.course')} *</label>
@@ -125,11 +132,11 @@ const UploadMaterial = () => {
           <div className="form-group">
             <label htmlFor="type">{t('uploadMaterial.type')} *</label>
             <select id="type" name="type" value={formData.type} onChange={handleChange} required>
-              <option value="lecture">📚 {t('uploadMaterial.lecture')}</option>
-              <option value="assignment">📝 {t('assignments.assignment')}</option>
-              <option value="reading">📖 {t('uploadMaterial.reading')}</option>
-              <option value="video">🎥 {t('uploadMaterial.video')}</option>
-              <option value="other">📄 {t('uploadMaterial.other')}</option>
+              <option value="lecture">{t('uploadMaterial.lecture')}</option>
+              <option value="assignment">{t('assignments.assignment')}</option>
+              <option value="reading">{t('uploadMaterial.reading')}</option>
+              <option value="video">{t('uploadMaterial.video')}</option>
+              <option value="other">{t('uploadMaterial.other')}</option>
             </select>
           </div>
         </div>
@@ -139,7 +146,7 @@ const UploadMaterial = () => {
           <div className="file-upload-area">
             <input type="file" id="file" onChange={handleFileChange} accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.mp4,.avi,.mov" />
             <label htmlFor="file" className="file-upload-label">
-              <div className="upload-icon">📁</div>
+              <div className="upload-icon"><FolderUp size={42} strokeWidth={1.5} /></div>
               <div className="upload-text">
                 {file ? (
                   <><strong>{file.name}</strong><p>{t('uploadMaterial.sizeLabel', { size: (file.size / 1024 / 1024).toFixed(2) })}</p></>
@@ -154,7 +161,12 @@ const UploadMaterial = () => {
         <div className="form-actions">
           <button type="button" onClick={() => navigate('/admin/view-materials')} className="btn-secondary">{t('common.cancel')}</button>
           <button type="submit" disabled={loading} className="btn-primary">
-            {loading ? t('uploadMaterial.uploading') : `📤 ${t('uploadMaterial.upload')}`}
+            {loading ? t('uploadMaterial.uploading') : (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <Upload size={16} />
+                {t('uploadMaterial.upload')}
+              </span>
+            )}
           </button>
         </div>
       </form>

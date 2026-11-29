@@ -351,7 +351,7 @@ const ManageGrades = () => {
               }).map(c => (
                 <option key={c._id} value={c._id}>
                   {gradedCourseIds.has(c._id.toString()) ? '✓ ' : ''}{c.courseCode} – {c.courseName}
-                  {c.hasPractical ? ' 🔬' : ''}{c.status === 'completed' ? ` [${t('courses.completed')}]` : ''}
+                  {c.hasPractical ? '' : ''}{c.status === 'completed' ? ` [${t('courses.completed')}]` : ''}
                 </option>
               ))}
             </select>
@@ -364,7 +364,7 @@ const ManageGrades = () => {
         <>
           {isRetake && (
             <div style={{ background:'rgba(245,158,11,0.12)', border:'1px solid rgba(245,158,11,0.4)', borderRadius:10, padding:'12px 16px', marginBottom:16, display:'flex', alignItems:'center', gap:10 }}>
-              <span style={{ fontSize:20 }}>⚠️</span>
+              <span style={{ fontSize:20 }}></span>
               <div>
                 <strong style={{ color:'#d97706' }}>{t('manageGrades.retakeStudent')}</strong>
                 <p style={{ fontSize:13, color:'#92400e', margin:'2px 0 0' }}>{t('manageGrades.retakeCapNote')}</p>
@@ -527,7 +527,7 @@ const ManageGrades = () => {
                                 <div style={{ display:'flex', gap:6 }}>
                                   <button type="button" className="comp-edit-btn"
                                     onClick={() => setClassworkEditing(p => ({ ...p, [key]: !p[key] }))}>
-                                    {classworkEditing[key] ? t('manageGrades.lockBtn') : `✏️ ${t('common.edit')}`}
+                                    {classworkEditing[key] ? t('manageGrades.lockBtn') : `${t('common.edit')}`}
                                   </button>
                                   {classworkEditing[key] && (
                                     <button type="button" className="comp-edit-btn" style={{ background:'rgba(34,197,94,0.15)', color:'#16a34a' }}

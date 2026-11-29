@@ -9,9 +9,9 @@ const TYPE_COLORS = {
   courses: '#0ea5e9',     unknown: '#94a3b8',
 };
 const TYPE_ICONS = {
-  announcement: '📢', assignment: '📝', exam: '📅',
-  gpa_report: '📊', students: '🎓', major_change: '🔄',
-  courses: '📚', unknown: '❓',
+  announcement: '', assignment: '', exam: '',
+  gpa_report: '', students: '', major_change: '',
+  courses: '', unknown: '',
 };
 
 const isExcelFile = (f) => f && (
@@ -23,14 +23,14 @@ const isExcelFile = (f) => f && (
 const ImportPDF = () => {
   const { t } = useLanguage();
   const DOC_TYPES = [
-    { value: '',             label: `🤖 ${t('importPDF.autoDetect')}`,    desc: t('importPDF.autoDetectDesc') },
-    { value: 'announcement', label: `📢 ${t('importPDF.announcement')}`,  desc: t('importPDF.announcementDesc') },
-    { value: 'assignment',   label: `📝 ${t('importPDF.assignment')}`,    desc: t('importPDF.assignmentDesc') },
-    { value: 'exam',         label: `📅 ${t('importPDF.exam')}`,          desc: t('importPDF.examDesc') },
-    { value: 'gpa_report',   label: `📊 ${t('importPDF.gpaReport')}`,     desc: t('importPDF.gpaReportDesc') },
-    { value: 'students',     label: `🎓 ${t('importPDF.newStudents')}`,   desc: t('importPDF.newStudentsDesc') },
-    { value: 'major_change', label: `🔄 ${t('importPDF.majorChange')}`,   desc: t('importPDF.majorChangeDesc') },
-    { value: 'courses',      label: `📚 ${t('importPDF.courseList')}`,    desc: t('importPDF.courseListDesc') },
+    { value: '',             label: `${t('importPDF.autoDetect')}`,    desc: t('importPDF.autoDetectDesc') },
+    { value: 'announcement', label: `${t('importPDF.announcement')}`,  desc: t('importPDF.announcementDesc') },
+    { value: 'assignment',   label: `${t('importPDF.assignment')}`,    desc: t('importPDF.assignmentDesc') },
+    { value: 'exam',         label: `${t('importPDF.exam')}`,          desc: t('importPDF.examDesc') },
+    { value: 'gpa_report',   label: `${t('importPDF.gpaReport')}`,     desc: t('importPDF.gpaReportDesc') },
+    { value: 'students',     label: `${t('importPDF.newStudents')}`,   desc: t('importPDF.newStudentsDesc') },
+    { value: 'major_change', label: `${t('importPDF.majorChange')}`,   desc: t('importPDF.majorChangeDesc') },
+    { value: 'courses',      label: `${t('importPDF.courseList')}`,    desc: t('importPDF.courseListDesc') },
   ];
 
   const [file,     setFile]     = useState(null);
@@ -102,18 +102,18 @@ const ImportPDF = () => {
 
   const effectiveType = docType || preview?.detectedType || 'unknown';
   const typeColor = TYPE_COLORS[effectiveType] || '#94a3b8';
-  const typeIcon  = TYPE_ICONS[effectiveType]  || '❓';
+  const typeIcon  = TYPE_ICONS[effectiveType]  || '';
   const fileIsExcel = isExcelFile(file);
 
   return (
     <div className="import-page">
       <div className="import-header">
-        <h1>📥 {t('importPDF.title')}</h1>
+        <h1>{t('importPDF.title')}</h1>
         <p>{t('importPDF.subtitlePrefix')} <strong>{t('importPDF.subtitlePDF')}</strong> {t('importPDF.subtitleOr')} <strong>{t('importPDF.subtitleExcel')}</strong> {t('importPDF.subtitleSuffix')}</p>
         {/* Format badges */}
         <div className="import-format-badges">
-          <span className="import-format-badge import-format-pdf">📄 PDF</span>
-          <span className="import-format-badge import-format-excel">📊 Excel (.xlsx / .xls)</span>
+          <span className="import-format-badge import-format-pdf">PDF</span>
+          <span className="import-format-badge import-format-excel">Excel (.xlsx / .xls)</span>
         </div>
       </div>
 
@@ -136,7 +136,7 @@ const ImportPDF = () => {
 
       {docType && (
         <p className="import-override-note">
-          🔒 {t('importPDF.typeLocked')} <strong>{DOC_TYPES.find(d=>d.value===docType)?.label}</strong>
+ {t('importPDF.typeLocked')} <strong>{DOC_TYPES.find(d=>d.value===docType)?.label}</strong>
           <button className="import-clear-lock" onClick={() => setDocType('')}>✕ {t('importPDF.clearLock')}</button>
         </p>
       )}
@@ -159,7 +159,7 @@ const ImportPDF = () => {
           />
           {file ? (
             <>
-              <div className="import-file-icon">{fileIsExcel ? '📊' : '📄'}</div>
+              <div className="import-file-icon">{fileIsExcel ? '' : ''}</div>
               <div className="import-file-name">{file.name}</div>
               <div className="import-file-meta">
                 <span className={`import-file-type-badge ${fileIsExcel ? 'excel' : 'pdf'}`}>
@@ -171,7 +171,7 @@ const ImportPDF = () => {
             </>
           ) : (
             <>
-              <div className="import-drop-icon">⬆️</div>
+              <div className="import-drop-icon">⬆</div>
               <div className="import-drop-text">
                 {t('importPDF.dragDrop')} <span>{t('importPDF.clickBrowse')}</span>
               </div>
@@ -181,13 +181,13 @@ const ImportPDF = () => {
         </div>
       )}
 
-      {error && <div className="import-error">⚠️ {error}</div>}
+      {error && <div className="import-error">{error}</div>}
 
       {/* Actions */}
       {file && (stage === 'idle' || stage === 'previewing') && (
         <div className="import-actions">
           <button className="import-btn-preview" onClick={handlePreview} disabled={stage === 'previewing'}>
-            {stage === 'previewing' ? `⏳ ${t('importPDF.scanning')}` : `🔍 ${t('importPDF.scanPreview')}`}
+            {stage === 'previewing' ? `⏳ ${t('importPDF.scanning')}` : `${t('importPDF.scanPreview')}`}
           </button>
         </div>
       )}
@@ -224,7 +224,7 @@ const ImportPDF = () => {
           {/* Show detected column mapping for transparency */}
           {preview.detectedColumns?.length > 0 && (
             <div className="import-col-map">
-              <strong>🧠 {t('importPDF.detectedCols')}</strong>
+              <strong>{t('importPDF.detectedCols')}</strong>
               <div className="import-col-map-list">
                 {preview.detectedColumns.map(c => (
                   <span key={c.field} className="import-col-chip">
@@ -299,13 +299,13 @@ const ImportPDF = () => {
 
           {result.errors?.length > 0 && (
             <div className="import-result-errors">
-              <strong>⚠️ {t('importPDF.errorsWarnings')}</strong>
+              <strong>{t('importPDF.errorsWarnings')}</strong>
               <ul>{result.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
             </div>
           )}
 
           <div className="import-actions">
-            <button className="import-btn-preview" onClick={reset}>📥 {t('importPDF.importAnother')}</button>
+            <button className="import-btn-preview" onClick={reset}>{t('importPDF.importAnother')}</button>
           </div>
         </div>
       )}
