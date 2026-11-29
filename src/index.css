@@ -1,6 +1,7 @@
 /* Core Design Tokens & Monochrome System */
 
 :root {
+  color-scheme: light;
   /* === ACCENT / MONOCHROME (LIGHT MODE: White & Charcoal Grey) === */
   --accent: #09090b;
   --accent-ink: #ffffff;
@@ -70,6 +71,7 @@
    ========================================================= */
 html.dark-mode,
 body.dark-mode {
+  color-scheme: dark;
   --accent: #ffffff;
   --accent-ink: #000000;
   --accent-primary: #ffffff;

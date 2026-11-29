@@ -40,6 +40,13 @@
   color: var(--text-primary);
 }
 
+.adash-qa.adash-qa--highlight,
+.adash-action-card.adash-action-card--highlight {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-color);
+}
+
 .adash-qa--highlight,
 .adash-qa--highlight .adash-qa-icon,
 .adash-qa--highlight svg,
