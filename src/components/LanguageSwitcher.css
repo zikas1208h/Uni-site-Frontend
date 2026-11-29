@@ -1,0 +1,125 @@
+.lang-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.lang-switch-trigger {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.lang-switch--compact .lang-switch-trigger {
+  height: 34px;
+  padding: 0 10px;
+}
+
+.lang-switch-trigger:hover {
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
+}
+
+.lang-switch-caret {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+.lang-switch-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  min-width: 184px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  z-index: 400;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  animation: langDrop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.lang-switch-menu--right {
+  right: 0;
+}
+
+.lang-switch-menu--left {
+  left: 0;
+}
+
+body.rtl .lang-switch-menu--right {
+  right: auto;
+  left: 0;
+}
+
+@keyframes langDrop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.lang-switch-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+body.rtl .lang-switch-option {
+  text-align: right;
+}
+
+.lang-switch-option:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.lang-switch-option.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.lang-opt-short {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+  min-width: 24px;
+}
+
+.lang-opt-native {
+  flex: 1;
+}
+
+.lang-opt-check {
+  font-size: 12px;
+  font-weight: 800;
+}

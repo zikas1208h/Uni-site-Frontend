@@ -1,5 +1,12 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
-import { authAPI } from '../services/api';
+import {
+  authAPI,
+  clearCache,
+  getAccessToken,
+  setAccessToken,
+  refreshAccessToken,
+} from '../services/api';
+import { queryClient } from '../services/queryClient';
 
 const AuthContext = createContext();
 
@@ -21,13 +28,13 @@ const decodeToken = (token) => {
 const USER_CACHE_KEY = 'hnu_user_profile';
 const getCachedUser  = () => { try { return JSON.parse(localStorage.getItem(USER_CACHE_KEY)); } catch { return null; } };
 const setCachedUser  = (u)  => { try { localStorage.setItem(USER_CACHE_KEY, JSON.stringify(u)); } catch {} };
-const clearCachedUser = ()  => { localStorage.removeItem(USER_CACHE_KEY); };
+const clearCachedUser = ()  => { try { localStorage.removeItem(USER_CACHE_KEY); } catch {} };
 
 // ── Role helpers ──────────────────────────────────────────────────────────────
 export const ROLES = {
   STUDENT:    'student',
   SUPERADMIN: 'superadmin',
-  ADMIN:      'admin',       // legacy alias treated as superadmin
+  ADMIN:      'admin',
   DOCTOR:     'doctor',
   ASSISTANT:  'assistant',
 };
@@ -38,7 +45,6 @@ export const isAssistant   = (u) => u?.role === 'assistant';
 export const isAnyAdmin    = (u) => ['admin','superadmin','doctor','assistant'].includes(u?.role);
 export const isStudent     = (u) => u?.role === 'student';
 
-// Whether this staff member can access a given courseId
 export const canAccessCourse = (user, courseId) => {
   if (!user || !courseId) return false;
   if (isSuperAdmin(user)) return true;
@@ -51,9 +57,18 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading]     = useState(true);
   const [userReady, setUserReady] = useState(false);
 
+  const clearSessionState = useCallback(() => {
+    setAccessToken(null);
+    clearCachedUser();
+    try { sessionStorage.clear(); } catch {}
+    clearCache();
+    queryClient.clear();
+    setUser(null);
+    setUserReady(false);
+  }, []);
+
   const loadUser = useCallback(async () => {
     try {
-      // Generous timeout — only needed if cache miss (first ever load / cleared cache)
       const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000));
       const res = await Promise.race([authAPI.getMe(), timeout]);
       setCachedUser(res.data);
@@ -61,88 +76,114 @@ export const AuthProvider = ({ children }) => {
       setUserReady(true);
     } catch (err) {
       if (err.response?.status === 401) {
-        localStorage.removeItem('token');
-        clearCachedUser();
-        setUser(null);
+        clearSessionState();
       }
-      // On timeout or network error — keep whatever we already showed
       setUserReady(true);
     }
-  }, []);
+  }, [clearSessionState]);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) { setLoading(false); setUserReady(true); return; }
+    let active = true;
 
-    const decoded = decodeToken(token);
-    if (!decoded || decoded.exp * 1000 <= Date.now()) {
-      localStorage.removeItem('token');
-      clearCachedUser();
-      setLoading(false);
-      setUserReady(true);
-      return;
-    }
+    const bootstrapAuth = async () => {
+      const token = getAccessToken();
+      const cached = getCachedUser();
 
-    // 1. Try cached full profile first — instant, no network
-    const cached = getCachedUser();
-    if (cached && cached.id) {
-      setUser(cached);
-      setLoading(false);
-      setUserReady(true);
-      // Silently refresh in background (don't block UI)
-      authAPI.getMe().then(res => {
-        setCachedUser(res.data);
-        setUser(res.data);
-      }).catch(err => {
-        if (err.response?.status === 401) {
-          localStorage.removeItem('token');
-          clearCachedUser();
-          setUser(null);
-          setUserReady(false);
+      if (!token) {
+        if (cached && typeof refreshAccessToken === 'function') {
+          try {
+            const refreshed = await refreshAccessToken();
+            if (refreshed && active) {
+              setLoading(false);
+              await loadUser();
+              return;
+            }
+          } catch {
+            clearSessionState();
+          }
         }
-      });
-      return;
-    }
-
-    // 2. No cache — show decoded token instantly, fetch full data
-    setUser(decoded);
-    setLoading(false);
-    loadUser();
-  }, []); // eslint-disable-line
-
-  // Handle 401 globally — clear session
-  useEffect(() => {
-    const { default: axiosInstance } = require('../services/api');
-    const id = axiosInstance.interceptors.response.use(
-      r => r,
-      err => {
-        if (err.response?.status === 401) {
-          localStorage.removeItem('token');
-          clearCachedUser();
-          setUser(null);
-        }
-        return Promise.reject(err);
+        if (active) { setLoading(false); setUserReady(true); }
+        return;
       }
-    );
-    return () => axiosInstance.interceptors.response.eject(id);
-  }, []); // eslint-disable-line
+
+      const decoded = decodeToken(token);
+      if (!decoded || decoded.exp * 1000 <= Date.now()) {
+        try {
+          const refreshed = await refreshAccessToken();
+          if (refreshed && active) {
+            if (cached && cached.id) setUser(cached);
+            setLoading(false);
+            await loadUser();
+            return;
+          }
+        } catch {
+          clearSessionState();
+          if (active) { setLoading(false); setUserReady(true); }
+          return;
+        }
+      }
+
+      if (cached && cached.id) {
+        setUser(cached);
+        setLoading(false);
+        setUserReady(true);
+        authAPI.getMe().then(res => {
+          if (!active) return;
+          setCachedUser(res.data);
+          setUser(res.data);
+        }).catch(err => {
+          if (err.response?.status === 401 && active) {
+            clearSessionState();
+          }
+        });
+        return;
+      }
+
+      setUser(decoded);
+      setLoading(false);
+      await loadUser();
+    };
+
+    bootstrapAuth();
+    return () => { active = false; };
+  }, [loadUser, clearSessionState]);
+
+  // Listen for token refresh / expiration events emitted by the axios interceptor
+  useEffect(() => {
+    const onRefreshed = (e) => {
+      if (e.detail?.user) {
+        setCachedUser(e.detail.user);
+        setUser(e.detail.user);
+        setUserReady(true);
+      }
+    };
+    const onExpired = () => {
+      clearSessionState();
+    };
+    window.addEventListener('hnu:token-refreshed', onRefreshed);
+    window.addEventListener('hnu:auth-expired', onExpired);
+    return () => {
+      window.removeEventListener('hnu:token-refreshed', onRefreshed);
+      window.removeEventListener('hnu:auth-expired', onExpired);
+    };
+  }, [clearSessionState]);
 
   const login = async (credentials) => {
     const res = await authAPI.login(credentials);
-    localStorage.setItem('token', res.data.token);
-    const { clearCache } = require('../services/api');
+    setAccessToken(res.data.token);
+    try { sessionStorage.clear(); } catch {}
     clearCache();
+    queryClient.clear();
     setCachedUser(res.data.user);
     setUser(res.data.user);
     setUserReady(true);
     return res.data;
   };
 
-  // Called by SetupCredentials modal when setup is complete
   const completeSetup = (newToken, newUser) => {
-    localStorage.setItem('token', newToken);
-    const { clearCache } = require('../services/api');
+    setAccessToken(newToken);
     clearCache();
+    queryClient.clear();
     const u = { ...newUser, mustChangeCredentials: false };
     setCachedUser(u);
     setUser(u);
@@ -150,12 +191,8 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
-    clearCachedUser();
-    const { clearCache } = require('../services/api');
-    clearCache();
-    setUser(null);
-    setUserReady(false);
+    try { authAPI.logout().catch(() => {}); } catch {}
+    clearSessionState();
   };
 
   const register = async (userData) => {

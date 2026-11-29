@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { studentAPI, gradeAPI, courseAPI, authAPI, pageCache } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import Icon from '../../components/Icon';
 import './ManageGrades.css';
 
 // ── Grade helpers ─────────────────────────────────────────────────────────────
@@ -22,7 +25,7 @@ const calcLetterGrade = (total) => {
 const RETAKE_CAP   = 83;
 const MANUAL_GRADES = ['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','D-','F'];
 const GRADE_POINTS  = { 'A+':4.0,'A':3.7,'A-':3.4,'B+':3.2,'B':3.0,'B-':2.8,'C+':2.6,'C':2.4,'C-':2.2,'D+':2.0,'D':1.5,'D-':1.0,'F':0.0 };
-const TYPE_ICONS    = { quiz:'📋', assignment:'📝', midterm:'📄', other:'📊' };
+const TYPE_ICONS    = { quiz: 'assignments', assignment: 'materials', midterm: 'pdf', other: 'grades' };
 const gradeColor = (g) => {
   if (!g) return '#94a3b8';
   if (['A+','A','A-'].includes(g)) return '#22c55e';
@@ -36,6 +39,8 @@ const entryKey = (e) => e.assignmentId?.toString() || `manual-${e.name}-${e.type
 
 const ManageGrades = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const { t } = useLanguage();
 
   // ── Selection ──────────────────────────────────────────────────────────────
   const [students,         setStudents]         = useState([]);
@@ -81,36 +86,37 @@ const ManageGrades = () => {
   const [success,           setSuccess]           = useState('');
   const [lastGradedCourse,  setLastGradedCourse]  = useState(null);
 
-  // ── Semester preview ───────────────────────────────────────────────────────
+  // ── Semester preview (mirrors backend Grade pre-save weighting & finalization) ─
   const semesterPreview = useMemo(() => {
     if (useManualGrade) return { grade: manualGrade, gradePoint: GRADE_POINTS[manualGrade], total: null };
     const hasFin  = finalScore     !== '' && finalScore     != null;
     const hasPrac = practicalScore !== '' && practicalScore != null;
-    const hasPracticalCourse = selectedCourseData?.hasPractical;
+    const hasPracticalCourse = Boolean(selectedCourseData?.hasPractical);
 
     if (!hasFin && !hasPrac) return null;
 
-    let total;
-    if (hasPracticalCourse && hasFin && hasPrac) {
-      total = Math.min(
-        parseFloat(((Number(finalScore) / Math.max(Number(finalMaxScore), 1)) * 60 + (Number(practicalScore) / Math.max(Number(practicalMaxScore), 1)) * 40).toFixed(2)),
-        100
-      );
-    } else if (hasFin) {
-      total = Math.min(parseFloat(((Number(finalScore) / Math.max(Number(finalMaxScore), 1)) * 100).toFixed(2)), 100);
+    let total, isFinalized;
+    if (hasPracticalCourse) {
+      const finPct  = hasFin  ? (Number(finalScore)     / Math.max(Number(finalMaxScore), 1))     * 60 : 0;
+      const pracPct = hasPrac ? (Number(practicalScore) / Math.max(Number(practicalMaxScore), 1)) * 40 : 0;
+      total = Math.min(parseFloat((finPct + pracPct).toFixed(2)), 100);
+      isFinalized = hasFin && hasPrac;
     } else {
-      total = Math.min(parseFloat(((Number(practicalScore) / Math.max(Number(practicalMaxScore), 1)) * 100).toFixed(2)), 100);
+      total = hasFin
+        ? Math.min(parseFloat(((Number(finalScore)     / Math.max(Number(finalMaxScore), 1))     * 100).toFixed(2)), 100)
+        : Math.min(parseFloat(((Number(practicalScore) / Math.max(Number(practicalMaxScore), 1)) * 100).toFixed(2)), 100);
+      isFinalized = hasFin;
     }
 
-    const isFinalized = hasFin;
-    if (!isFinalized) return { grade: null, total, midOnly: true };
+    if (!isFinalized) return { grade: null, total, midOnly: true, needsBoth: hasPracticalCourse && !(hasFin && hasPrac) };
     const cappedTotal = isRetake ? Math.min(total, RETAKE_CAP) : total;
     return { ...calcLetterGrade(cappedTotal), total };
   }, [finalScore, finalMaxScore, practicalScore, practicalMaxScore, useManualGrade, manualGrade, isRetake, selectedCourseData]);
 
   // ── Load students ──────────────────────────────────────────────────────────
   useEffect(() => {
-    pageCache('managegrades:students', async () => {
+    const uid = user?._id || user?.id || 'anon';
+    pageCache(`managegrades:students:${uid}`, async () => {
       const [stuRes, meRes] = await Promise.all([studentAPI.getAllStudents(), authAPI.getMe()]);
       const all = stuRes.data || [];
       const me  = meRes.data;
@@ -122,7 +128,7 @@ const ManageGrades = () => {
       return visible;
     }, (v) => { setStudents(v); setFilteredStudents(v); })
     .catch(() => setError('Failed to load students.'));
-  }, []); // eslint-disable-line
+  }, [user?._id, user?.id]);
 
   useEffect(() => {
     if (!searchTerm.trim()) { setFilteredStudents(students); return; }
@@ -153,12 +159,23 @@ const ManageGrades = () => {
         studentAPI.getStudentById(sid),
         gradeAPI.getStudentGradesById(sid).catch(() => ({ data: { grades: [] } })),
       ]);
-      setEnrolledCourses(stuRes.data.enrolledCourses || []);
+      // Merge enrolledCourses and graded courses so finalized courses remain selectable & editable
+      const courseMap = new Map();
+      (stuRes.data.enrolledCourses || []).forEach(c => {
+        if (c?._id) courseMap.set(c._id.toString(), c);
+      });
+      (gradesRes.data?.grades || []).forEach(g => {
+        if (g.course?._id && !courseMap.has(g.course._id.toString())) {
+          courseMap.set(g.course._id.toString(), g.course);
+        }
+      });
+      const mergedCourses = Array.from(courseMap.values());
+      setEnrolledCourses(mergedCourses);
       setGradedCourseIds(new Set(
         (gradesRes.data?.grades || []).filter(g => g.semesterGrade?.isFinalized)
           .map(g => (g.course?._id || g.course || '').toString())
       ));
-      if (!stuRes.data.enrolledCourses?.length) setError('No enrolled courses.');
+      if (!mergedCourses.length) setError('No enrolled or graded courses.');
     } catch { setError('Failed to load courses.'); }
     finally { setFetchingCourses(false); }
   };
@@ -194,7 +211,7 @@ const ManageGrades = () => {
   const handleSaveSemesterGrade = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
-    if (!selectedStudent || !selectedCourse) { setError('Select student and course first'); return; }
+    if (!selectedStudent || !selectedCourse) { setError(t('manageGrades.errSelectBoth')); return; }
     setLoading(true);
     try {
       let payload = { student: selectedStudent._id, course: selectedCourse, semester, year: parseInt(year) };
@@ -207,8 +224,8 @@ const ManageGrades = () => {
       const res = await gradeAPI.saveSemesterGrade(payload);
       const sg  = res.data?.semesterGrade || {};
       setSuccess(sg.isFinalized
-        ? `✅ Grade saved! ${sg.grade} (${sg.gradePoint?.toFixed(1)}) — CGPA updated.`
-        : `✅ Score saved. CGPA updates when Final Exam is graded.`
+        ? t('manageGrades.savedFinalized', { grade: sg.grade, gp: sg.gradePoint?.toFixed(1) })
+        : t('manageGrades.savedPartial')
       );
       if (sg.isFinalized) {
         setFinalAlreadySet(true);
@@ -216,28 +233,32 @@ const ManageGrades = () => {
         const c = enrolledCourses.find(c => c._id === selectedCourse);
         setLastGradedCourse({ id: selectedCourse, name: c?.courseName, status: c?.status || 'active' });
       }
-    } catch (err) { setError(err.response?.data?.message || 'Failed to save'); }
+    } catch (err) { setError(err.response?.data?.message || t('manageAssignments.failedSave')); }
     finally { setLoading(false); }
   };
 
   // ── Grade classwork entry ──────────────────────────────────────────────────
-  const handleGradeClasswork = async (key) => {
+  const handleGradeClasswork = async (key, entry) => {
     const scoreVal = classworkScores[key];
-    if (scoreVal === '' || scoreVal == null) { setError('Enter a score first'); return; }
+    if (scoreVal === '' || scoreVal == null) { setError(t('manageGrades.errEnterScore')); return; }
     setSavingClasswork(p => ({ ...p, [key]: true }));
     setError('');
     try {
-      await gradeAPI.gradeClasswork(key, selectedStudent._id, Number(scoreVal));
+      await gradeAPI.gradeClasswork(key, selectedStudent._id, Number(scoreVal), {
+        courseId: selectedCourse,
+        name: entry?.name,
+        type: entry?.type,
+      });
       setClassworkEntries(prev => prev.map(e => entryKey(e) === key ? { ...e, score: Number(scoreVal), isGraded: true } : e));
       setClassworkEditing(p => ({ ...p, [key]: false }));
-      setSuccess('✅ Classwork score saved.');
-    } catch (err) { setError(err.response?.data?.message || 'Failed to save score'); }
+      setSuccess(t('manageGrades.cwScoreSaved'));
+    } catch (err) { setError(err.response?.data?.message || t('manageGrades.gradeFailed')); }
     finally { setSavingClasswork(p => ({ ...p, [key]: false })); }
   };
 
   // ── Add manual classwork entry ─────────────────────────────────────────────
   const handleAddManual = async () => {
-    if (!manualName.trim()) { setError('Enter a name for this entry'); return; }
+    if (!manualName.trim()) { setError(t('manageGrades.errEnterName')); return; }
     setAddingManual(true); setError('');
     try {
       const res = await gradeAPI.addManualClasswork({
@@ -252,8 +273,8 @@ const ManageGrades = () => {
       setClassworkEditing(p => ({ ...p, [k]: false }));
       setManualName(''); setManualType('midterm'); setManualMax(100);
       setShowManualAdd(false);
-      setSuccess(`✅ "${newEntry.name}" added to classwork.`);
-    } catch (err) { setError(err.response?.data?.message || 'Failed to add entry'); }
+      setSuccess(t('manageGrades.cwEntryAdded', { name: newEntry.name }));
+    } catch (err) { setError(err.response?.data?.message || t('common.error')); }
     finally { setAddingManual(false); }
   };
 
@@ -272,10 +293,10 @@ const ManageGrades = () => {
   return (
     <div className="manage-grades">
       <div className="manage-grades-header">
-        <h1>📊 Manage Student Grades</h1>
+        <h1><Icon name="grades" size={22} /> {t('manageGrades.title')}</h1>
         <p>
-          <strong>Semester Grades</strong>: Final Exam + Practical (affects GPA) ·
-          <strong> Classwork</strong>: Assignments, Quizzes &amp; Midterms (raw marks, no GPA impact)
+          <strong>{t('manageGrades.headerSubtitleSem')}</strong>{t('manageGrades.headerSubtitleSemDesc')}
+          <strong>{t('manageGrades.headerSubtitleCw')}</strong>{t('manageGrades.headerSubtitleCwDesc')}
         </p>
       </div>
 
@@ -285,52 +306,52 @@ const ManageGrades = () => {
       {lastGradedCourse && (
         <div className="mark-ended-banner">
           <div className="mark-ended-info">
-            <span className="mark-ended-icon">{lastGradedCourse.status === 'completed' ? '✅' : '🟢'}</span>
+            <span className="mark-ended-icon"><Icon name={lastGradedCourse.status === 'completed' ? 'success' : 'clock'} size={18} /></span>
             <div>
-              <p className="mark-ended-title"><strong>{lastGradedCourse.name}</strong> — <span className={`status-badge ${lastGradedCourse.status}`}>{lastGradedCourse.status.toUpperCase()}</span></p>
-              <p className="mark-ended-hint">{lastGradedCourse.status === 'completed' ? 'Course completed.' : 'Mark as completed when all grades are in.'}</p>
+              <p className="mark-ended-title"><strong>{lastGradedCourse.name}</strong> — <span className={`status-badge ${lastGradedCourse.status}`}>{lastGradedCourse.status === 'completed' ? t('courses.completed') : t('common.active')}</span></p>
+              <p className="mark-ended-hint">{lastGradedCourse.status === 'completed' ? t('manageGrades.courseCompletedHint') : t('manageGrades.courseMarkCompletedHint')}</p>
             </div>
           </div>
           <button className={`btn-mark-ended ${lastGradedCourse.status === 'completed' ? 'btn-reactivate' : ''}`} onClick={handleMarkEnded} disabled={endingCourse}>
-            {endingCourse ? '…' : lastGradedCourse.status === 'completed' ? '🔓 Reactivate' : '✅ Mark Completed'}
+            {endingCourse ? '…' : lastGradedCourse.status === 'completed' ? t('manageGrades.reactivate') : t('manageGrades.markCompleted')}
           </button>
         </div>
       )}
 
       {/* ── Selection ── */}
       <div className="form-section">
-        <h2>👨‍🎓 Student &amp; Course</h2>
+        <h2><Icon name="students" size={18} /> {t('manageGrades.studentAndCourse')}</h2>
         <div className="form-group">
-          <label>🔍 Search</label>
-          <input type="text" className="search-input" placeholder="Name, student ID, or email…"
+          <label><Icon name="search" size={14} /> {t('common.search')}</label>
+          <input type="text" className="search-input" placeholder={t('manageGrades.searchPlaceholder')}
             value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-          {searchTerm && <small>{filteredStudents.length} student(s) found</small>}
+          {searchTerm && <small>{t('manageGrades.studentsFound', { count: filteredStudents.length })}</small>}
         </div>
         <div className="form-group">
-          <label>Student *</label>
+          <label>{t('manageGrades.studentLabel')}</label>
           <div className="student-select-row">
             <select value={selectedStudent?._id || ''} onChange={handleStudentChange}>
-              <option value="">-- Choose a student --</option>
+              <option value="">{t('manageGrades.chooseStudent')}</option>
               {filteredStudents.map(s => <option key={s._id} value={s._id}>{s.studentId} – {s.firstName} {s.lastName}</option>)}
             </select>
             {selectedStudent && (
-              <button type="button" className="btn-view-profile" onClick={() => navigate(`/admin/student/${selectedStudent._id}`)}>👁 Profile</button>
+              <button type="button" className="btn-view-profile" onClick={() => navigate(`/admin/student/${selectedStudent._id}`)}>{t('manageGrades.viewProfile')}</button>
             )}
           </div>
         </div>
         <div className="form-group">
-          <label>Course *</label>
-          {fetchingCourses ? <div className="loading-courses">⏳ Loading…</div> : (
+          <label>{t('manageGrades.courseLabel')}</label>
+          {fetchingCourses ? <div className="loading-courses">⏳ {t('common.loading')}</div> : (
             <select value={selectedCourse} onChange={e => handleCourseChange(e.target.value)}
               disabled={!selectedStudent || !enrolledCourses.length}>
-              <option value="">{!selectedStudent ? '-- Select student first --' : !enrolledCourses.length ? '-- No enrolled courses --' : '-- Choose a course --'}</option>
+              <option value="">{!selectedStudent ? t('manageGrades.selectStudentFirst') : !enrolledCourses.length ? t('manageGrades.noEnrolledCourses') : t('manageGrades.chooseCourse')}</option>
               {[...enrolledCourses].sort((a, b) => {
                 const aG = gradedCourseIds.has(a._id.toString()), bG = gradedCourseIds.has(b._id.toString());
                 return aG === bG ? 0 : aG ? 1 : -1;
               }).map(c => (
                 <option key={c._id} value={c._id}>
-                  {gradedCourseIds.has(c._id.toString()) ? '✓ [GRADED] ' : ''}{c.courseCode} – {c.courseName}
-                  {c.hasPractical ? ' 🔬' : ''}{c.status === 'completed' ? ' [COMPLETED]' : ''}
+                  {gradedCourseIds.has(c._id.toString()) ? '✓ ' : ''}{c.courseCode} – {c.courseName}
+                  {c.hasPractical ? ' 🔬' : ''}{c.status === 'completed' ? ` [${t('courses.completed')}]` : ''}
                 </option>
               ))}
             </select>
@@ -345,35 +366,35 @@ const ManageGrades = () => {
             <div style={{ background:'rgba(245,158,11,0.12)', border:'1px solid rgba(245,158,11,0.4)', borderRadius:10, padding:'12px 16px', marginBottom:16, display:'flex', alignItems:'center', gap:10 }}>
               <span style={{ fontSize:20 }}>⚠️</span>
               <div>
-                <strong style={{ color:'#d97706' }}>Retake Student</strong>
-                <p style={{ fontSize:13, color:'#92400e', margin:'2px 0 0' }}>Semester grade capped at <strong>83 marks (B)</strong>.</p>
+                <strong style={{ color:'#d97706' }}>{t('manageGrades.retakeStudent')}</strong>
+                <p style={{ fontSize:13, color:'#92400e', margin:'2px 0 0' }}>{t('manageGrades.retakeCapNote')}</p>
               </div>
             </div>
           )}
 
           <div className="grade-mode-toggle" style={{ marginBottom: 0 }}>
             <button type="button" className={`mode-btn ${activeTab === 'semester' ? 'active' : ''}`} onClick={() => setActiveTab('semester')}>
-              🎓 Semester Grade <small style={{ opacity:.7 }}>(Final {selectedCourseData?.hasPractical ? '+ Practical' : ''} · affects GPA)</small>
+              <Icon name="gpa" size={16} /> {t('grades.semesterTab')} <small style={{ opacity:.7 }}>{t('grades.semesterTabHint')}</small>
             </button>
             <button type="button" className={`mode-btn ${activeTab === 'classwork' ? 'active' : ''}`} onClick={() => setActiveTab('classwork')}>
-              📝 Classwork <small style={{ opacity:.7 }}>(Assignments, Quizzes &amp; Midterms · raw marks)</small>
+              <Icon name="assignments" size={16} /> {t('grades.classworkTab')} <small style={{ opacity:.7 }}>{t('grades.classworkTabHint')}</small>
             </button>
           </div>
 
           {/* ── SEMESTER TAB ── */}
           {activeTab === 'semester' && (
             <form onSubmit={handleSaveSemesterGrade} className="form-section" style={{ marginTop: 0 }}>
-              <h2>🎓 Semester Grade</h2>
+              <h2><Icon name="gpa" size={18} /> {t('grades.semesterTab')}</h2>
               <p style={{ fontSize:13, color:'#64748b', marginBottom:16 }}>
                 {selectedCourseData?.hasPractical
-                  ? 'Final Exam (60%) + Practical Exam (40%) = total out of 100.'
-                  : 'Final Exam score out of its max mark (total capped at 100).'}
-                <strong style={{ color:'#d97706' }}> GPA only updates when Final Exam is graded.</strong>
+                  ? t('manageGrades.semDescPractical')
+                  : t('manageGrades.semDescFinalOnly')}{' '}
+                <strong style={{ color:'#d97706' }}>{t('manageGrades.semDescGpaNote')}</strong>
               </p>
 
               <div className="grade-mode-toggle" style={{ marginBottom:16 }}>
-                <button type="button" className={`mode-btn ${!useManualGrade ? 'active' : ''}`} onClick={() => setUseManualGrade(false)}>📊 Score Entry</button>
-                <button type="button" className={`mode-btn ${useManualGrade ? 'active' : ''}`}  onClick={() => setUseManualGrade(true)}>✏️ Manual Grade</button>
+                <button type="button" className={`mode-btn ${!useManualGrade ? 'active' : ''}`} onClick={() => setUseManualGrade(false)}>{t('manageGrades.scoreEntry')}</button>
+                <button type="button" className={`mode-btn ${useManualGrade ? 'active' : ''}`}  onClick={() => setUseManualGrade(true)}>{t('manageGrades.manualGradeTab')}</button>
               </div>
 
               {!useManualGrade ? (
@@ -381,12 +402,12 @@ const ManageGrades = () => {
                   {/* Final Exam */}
                   <div className="form-row">
                     <div className="form-group">
-                      <label>🎓 Final Exam Score {finalAlreadySet && <span style={{ marginLeft:6, color:'#22c55e', fontSize:11 }}>✅ Editing</span>}</label>
+                      <label>{t('manageGrades.finalExamScore')} {finalAlreadySet && <span style={{ marginLeft:6, color:'#22c55e', fontSize:11 }}>{t('manageGrades.editingBadge')}</span>}</label>
                       <input type="number" min="0" max={finalMaxScore} step="0.5"
-                        value={finalScore} onChange={e => setFinalScore(e.target.value)} placeholder="e.g. 75" />
+                        value={finalScore} onChange={e => setFinalScore(e.target.value)} placeholder="75" />
                     </div>
                     <div className="form-group">
-                      <label>Final Max</label>
+                      <label>{t('manageGrades.finalMax')}</label>
                       <input type="number" min="1" max="200" value={finalMaxScore} onChange={e => setFinalMaxScore(Number(e.target.value))} />
                     </div>
                   </div>
@@ -395,12 +416,12 @@ const ManageGrades = () => {
                   {selectedCourseData?.hasPractical && (
                     <div className="form-row">
                       <div className="form-group">
-                        <label>🔬 Practical Exam Score</label>
+                        <label>{t('manageGrades.practicalScore')}</label>
                         <input type="number" min="0" max={practicalMaxScore} step="0.5"
-                          value={practicalScore} onChange={e => setPracticalScore(e.target.value)} placeholder="e.g. 80" />
+                          value={practicalScore} onChange={e => setPracticalScore(e.target.value)} placeholder="80" />
                       </div>
                       <div className="form-group">
-                        <label>Practical Max</label>
+                        <label>{t('manageGrades.practicalMax')}</label>
                         <input type="number" min="1" max="200" value={practicalMaxScore} onChange={e => setPracticalMaxScore(Number(e.target.value))} />
                       </div>
                     </div>
@@ -412,12 +433,12 @@ const ManageGrades = () => {
                       <div style={{ display:'flex', alignItems:'center', gap:16 }}>
                         <span style={{ fontSize:28, fontWeight:800, color: gradeColor(semesterPreview.grade) }}>{semesterPreview.grade || '—'}</span>
                         <div>
-                          <div style={{ fontSize:13, color:'#64748b' }}>Total: <strong>{semesterPreview.total?.toFixed(1)}</strong> / 100</div>
+                          <div style={{ fontSize:13, color:'#64748b' }}>{t('grades.total')}: <strong>{semesterPreview.total?.toFixed(1)}</strong> / 100</div>
                           {semesterPreview.midOnly
-                            ? <div style={{ fontSize:12, color:'#d97706' }}>⏳ Pending Final Exam — not yet in CGPA</div>
-                            : <div style={{ fontSize:12, color:'#16a34a' }}>✅ Final graded — will update CGPA</div>}
+                            ? <div style={{ fontSize:12, color:'#d97706' }}>{semesterPreview.needsBoth ? t('manageGrades.previewNeedsBoth') : t('manageGrades.previewPendingFinal')}</div>
+                            : <div style={{ fontSize:12, color:'#16a34a' }}>{t('manageGrades.previewWillUpdate')}</div>}
                           {isRetake && semesterPreview.total > RETAKE_CAP && (
-                            <div style={{ fontSize:12, color:'#d97706' }}>⚠ Retake cap at 83 → {calcLetterGrade(83).grade}</div>
+                            <div style={{ fontSize:12, color:'#d97706' }}>{t('manageGrades.previewRetakeCap', { grade: calcLetterGrade(83).grade })}</div>
                           )}
                         </div>
                       </div>
@@ -427,13 +448,13 @@ const ManageGrades = () => {
               ) : (
                 <div className="form-row">
                   <div className="form-group">
-                    <label>Letter Grade *</label>
+                    <label>{t('manageGrades.letterGradeLabel')}</label>
                     <select value={manualGrade} onChange={e => setManualGrade(e.target.value)}>
                       {MANUAL_GRADES.map(g => <option key={g} value={g}>{g} ({GRADE_POINTS[g].toFixed(1)})</option>)}
                     </select>
                   </div>
                   <div className="form-group">
-                    <label>Grade Point</label>
+                    <label>{t('manageGrades.gradePointLabel')}</label>
                     <input type="number" value={GRADE_POINTS[manualGrade]} readOnly step="0.1" />
                   </div>
                 </div>
@@ -441,21 +462,21 @@ const ManageGrades = () => {
 
               <div className="form-row" style={{ marginTop:16 }}>
                 <div className="form-group">
-                  <label>Semester *</label>
+                  <label>{t('common.semester')} *</label>
                   <select value={semester} onChange={e => setSemester(e.target.value)}>
-                    <option value="Fall">Fall</option><option value="Spring">Spring</option><option value="Summer">Summer</option>
+                    <option value="Fall">{t('common.fall')}</option><option value="Spring">{t('common.spring')}</option><option value="Summer">{t('common.summer')}</option>
                   </select>
                 </div>
                 <div className="form-group">
-                  <label>Year *</label>
+                  <label>{t('common.year')} *</label>
                   <input type="number" value={year} onChange={e => setYear(e.target.value)} min="2024" max="2030" />
                 </div>
               </div>
 
               <div className="form-actions">
-                <button type="button" onClick={() => navigate('/admin/dashboard')} className="btn-secondary">Cancel</button>
+                <button type="button" onClick={() => navigate('/admin/dashboard')} className="btn-secondary">{t('common.cancel')}</button>
                 <button type="submit" disabled={loading || !selectedStudent || !selectedCourse} className="btn-primary">
-                  {loading ? 'Saving…' : finalAlreadySet ? '💾 Update Grade' : '💾 Save Grade'}
+                  {loading ? t('manageGrades.saving') : finalAlreadySet ? t('manageGrades.updateGradeBtn') : t('manageGrades.saveGradeBtn')}
                 </button>
               </div>
             </form>
@@ -464,25 +485,25 @@ const ManageGrades = () => {
           {/* ── CLASSWORK TAB ── */}
           {activeTab === 'classwork' && (
             <div className="form-section" style={{ marginTop: 0 }}>
-              <h2>📝 Classwork</h2>
+              <h2><Icon name="assignments" size={18} /> {t('grades.classworkTab')}</h2>
               <p style={{ fontSize:13, color:'#64748b', marginBottom:16 }}>
-                Assignments and quizzes auto-appear when posted. Midterms can be added manually if not posted online.
-                <strong> Raw marks only — no A–F, no GPA impact.</strong>
+                {t('manageGrades.cwDesc')}{' '}
+                <strong>{t('manageGrades.cwDescStrong')}</strong>
               </p>
 
               {loadingClasswork ? (
-                <div className="loading-courses">⏳ Loading…</div>
+                <div className="loading-courses"><Icon name="clock" size={16} /> {t('common.loading')}</div>
               ) : (
                 <>
                   {classworkEntries.length === 0 ? (
                     <div style={{ padding:'24px', textAlign:'center', color:'#94a3b8', borderRadius:10, border:'2px dashed rgba(148,163,184,0.3)', marginBottom:16 }}>
-                      <p style={{ fontSize:15 }}>📭 No classwork entries yet.</p>
-                      <p style={{ fontSize:13, marginTop:4 }}>Assignments/quizzes appear automatically when posted. Add midterms manually below.</p>
+                      <p style={{ fontSize:15 }}>{t('manageGrades.noCwEntries')}</p>
+                      <p style={{ fontSize:13, marginTop:4 }}>{t('manageGrades.noCwHint')}</p>
                     </div>
                   ) : (
                     <div className="components-table">
                       <div className="comp-thead">
-                        <span>Name</span><span>Type</span><span>Score</span><span>Max</span><span>%</span><span>Action</span>
+                        <span>{t('common.name')}</span><span>{t('assignments.type')}</span><span>{t('grades.cwScore')}</span><span>{t('grades.cwMax')}</span><span>{t('grades.cwPercent')}</span><span>{t('manageGrades.actionCol')}</span>
                       </div>
                       {classworkEntries.map((entry) => {
                         const key      = entryKey(entry);
@@ -491,12 +512,12 @@ const ManageGrades = () => {
                         const pct      = entry.isGraded && entry.score != null ? ((entry.score / entry.maxScore) * 100).toFixed(1) : '—';
                         return (
                           <div key={key} className={`comp-row ${entry.isGraded ? 'comp-row-graded' : ''}`}>
-                            <span className="comp-name-static">{TYPE_ICONS[entry.type] || '📊'} {entry.name}</span>
+                            <span className="comp-name-static"><Icon name={TYPE_ICONS[entry.type] || 'grades'} size={14} /> {entry.name}</span>
                             <span className="comp-type-badge" data-type={entry.type}>{entry.type}</span>
                             <input className={`comp-input comp-score ${locked ? 'comp-input-locked' : ''}`}
                               type="number" min="0" max={entry.maxScore} step="0.5"
                               value={scoreIn} onChange={e => setClassworkScores(p => ({ ...p, [key]: e.target.value }))}
-                              placeholder="Score" disabled={locked} />
+                              placeholder={t('grades.cwScore')} disabled={locked} />
                             <span className="comp-max-static">/ {entry.maxScore}</span>
                             <span className="comp-pct" style={{ color: pct !== '—' ? (Number(pct) >= 50 ? '#22c55e' : '#ef4444') : '#94a3b8' }}>
                               {pct !== '—' ? `${pct}%` : '—'}
@@ -506,19 +527,19 @@ const ManageGrades = () => {
                                 <div style={{ display:'flex', gap:6 }}>
                                   <button type="button" className="comp-edit-btn"
                                     onClick={() => setClassworkEditing(p => ({ ...p, [key]: !p[key] }))}>
-                                    {classworkEditing[key] ? '🔒 Lock' : '✏️ Edit'}
+                                    {classworkEditing[key] ? t('manageGrades.lockBtn') : `✏️ ${t('common.edit')}`}
                                   </button>
                                   {classworkEditing[key] && (
                                     <button type="button" className="comp-edit-btn" style={{ background:'rgba(34,197,94,0.15)', color:'#16a34a' }}
-                                      onClick={() => handleGradeClasswork(key)} disabled={savingClasswork[key]}>
-                                      {savingClasswork[key] ? '…' : '💾 Save'}
+                                      onClick={() => handleGradeClasswork(key, entry)} disabled={savingClasswork[key]}>
+                                      {savingClasswork[key] ? '…' : t('manageAssignments.saveBtn')}
                                     </button>
                                   )}
                                 </div>
                               ) : (
                                 <button type="button" className="comp-edit-btn" style={{ background:'rgba(59,130,246,0.12)', color:'#2563eb' }}
-                                  onClick={() => handleGradeClasswork(key)} disabled={savingClasswork[key] || scoreIn === ''}>
-                                  {savingClasswork[key] ? '⏳' : '✅ Grade'}
+                                  onClick={() => handleGradeClasswork(key, entry)} disabled={savingClasswork[key] || scoreIn === ''}>
+                                  {savingClasswork[key] ? '⏳' : t('manageGrades.gradeBtn')}
                                 </button>
                               )}
                             </span>
@@ -531,35 +552,35 @@ const ManageGrades = () => {
                   {/* Manual add */}
                   {!showManualAdd ? (
                     <button type="button" className="btn-secondary" style={{ marginTop:12 }} onClick={() => setShowManualAdd(true)}>
-                      ➕ Add Offline Entry (Midterm / Quiz)
+                      {t('manageGrades.addOfflineBtn')}
                     </button>
                   ) : (
                     <div style={{ marginTop:16, padding:'16px', background:'rgba(59,130,246,0.06)', borderRadius:10, border:'1px solid rgba(59,130,246,0.2)' }}>
-                      <h3 style={{ fontSize:14, fontWeight:700, marginBottom:12, color:'#1e40af' }}>➕ Add Offline Classwork Entry</h3>
+                      <h3 style={{ fontSize:14, fontWeight:700, marginBottom:12, color:'#1e40af' }}>{t('manageGrades.addOfflineTitle')}</h3>
                       <div className="form-row">
                         <div className="form-group">
-                          <label>Name *</label>
-                          <input type="text" value={manualName} onChange={e => setManualName(e.target.value)} placeholder="e.g. Midterm 1, Quiz 3…" />
+                          <label>{t('common.name')} *</label>
+                          <input type="text" value={manualName} onChange={e => setManualName(e.target.value)} placeholder={t('manageGrades.offlineNamePlaceholder')} />
                         </div>
                         <div className="form-group">
-                          <label>Type</label>
+                          <label>{t('assignments.type')}</label>
                           <select value={manualType} onChange={e => setManualType(e.target.value)}>
-                            <option value="midterm">Midterm</option>
-                            <option value="quiz">Quiz</option>
-                            <option value="assignment">Assignment</option>
-                            <option value="other">Other</option>
+                            <option value="midterm">{t('manageGrades.typeMidterm')}</option>
+                            <option value="quiz">{t('manageGrades.typeQuiz')}</option>
+                            <option value="assignment">{t('manageGrades.typeAssignment')}</option>
+                            <option value="other">{t('manageGrades.typeOther')}</option>
                           </select>
                         </div>
                         <div className="form-group">
-                          <label>Max Score</label>
+                          <label>{t('assignments.maxScore')}</label>
                           <input type="number" min="1" max="200" value={manualMax} onChange={e => setManualMax(e.target.value)} />
                         </div>
                       </div>
                       <div style={{ display:'flex', gap:8, marginTop:8 }}>
                         <button type="button" className="btn-primary" onClick={handleAddManual} disabled={addingManual || !manualName.trim()}>
-                          {addingManual ? '⏳ Adding…' : '✅ Add Entry'}
+                          {addingManual ? t('manageGrades.adding') : t('manageGrades.addEntryBtn')}
                         </button>
-                        <button type="button" className="btn-secondary" onClick={() => { setShowManualAdd(false); setManualName(''); }}>Cancel</button>
+                        <button type="button" className="btn-secondary" onClick={() => { setShowManualAdd(false); setManualName(''); }}>{t('common.cancel')}</button>
                       </div>
                     </div>
                   )}

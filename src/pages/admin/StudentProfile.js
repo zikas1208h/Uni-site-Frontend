@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { studentAPI, gradeAPI, courseAPI } from '../../services/api';
+import { studentAPI, gradeAPI, courseAPI, API_URL } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { exportSchedulePDF, exportScheduleExcel } from '../Schedule';
+import Icon from '../../components/Icon';
 import './StudentProfile.css';
 
 const DAYS_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -12,8 +14,15 @@ const COLORS = ['#667eea','#f6ad55','#68d391','#fc8181','#76e4f7','#b794f4','#f6
 
 // ── GPA helpers ──────────────────────────────────────────────────────────────
 const getCgpaColor  = (c) => c >= 3.4 ? '#27ae60' : c >= 3.0 ? '#2980b9' : c >= 2.0 ? '#f39c12' : c >= 1.0 ? '#e67e22' : '#e74c3c';
-const getCgpaLabel  = (c) => c >= 3.4 ? 'Good Standing' : c >= 3.0 ? 'Satisfactory' : c >= 2.0 ? 'Pass' : c >= 1.0 ? 'Below Average' : 'Probation';
-const gradeFromPoint = (gp) => {
+const getCgpaLabel  = (c, t) => {
+  if (!t) return c >= 3.4 ? 'Good Standing' : c >= 3.0 ? 'Satisfactory' : c >= 2.0 ? 'Pass' : c >= 1.0 ? 'Below Average' : 'Probation';
+  return c >= 3.4 ? t('studentProfile.cgpaGoodStanding')
+    : c >= 3.0 ? t('studentProfile.cgpaSatisfactory')
+    : c >= 2.0 ? t('studentProfile.cgpaPass')
+    : c >= 1.0 ? t('studentProfile.cgpaBelowAvg')
+    : t('studentProfile.cgpaProbation');
+};
+const _gradeFromPoint = (gp) => {
   if (gp >= 4.0) return 'A+'; if (gp >= 3.7) return 'A';  if (gp >= 3.4) return 'A-';
   if (gp >= 3.2) return 'B+'; if (gp >= 3.0) return 'B';  if (gp >= 2.8) return 'B-';
   if (gp >= 2.6) return 'C+'; if (gp >= 2.4) return 'C';  if (gp >= 2.2) return 'C-';
@@ -216,39 +225,41 @@ const generateStudentPDF = async (sections, student, gradesData, adminUser) => {
 
 // ── Excel generator ───────────────────────────────────────────────────────────
 const generateStudentExcel = async (sections, student, gradesData) => {
-  const XLSX = await import('xlsx');
-  const wb   = XLSX.utils.book_new();
+  const { downloadStyledExcel } = await import('../../utils/excelExport');
+  const isRTL = typeof document !== 'undefined' && document.documentElement?.dir === 'rtl';
   const cgpa  = gradesData?.cgpa || 0;
   const grades = gradesData?.grades || [];
   const now   = new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+  const sheets = [];
 
-  // ── Info sheet ──────────────────────────────────────────────────────────────
   if (sections.info) {
     const enrolled = student.enrolledCourses || [];
     const totalCredits = enrolled.reduce((s, c) => s + (c.credits || 0), 0);
-    const infoData = [
-      ['HNU University Portal — Student Report'],
-      [`Generated: ${now}`],
-      [],
-      ['Field', 'Value'],
-      ['Full Name',   `${student.firstName} ${student.lastName}`],
-      ['Student ID',  student.studentId || '—'],
-      ['Email',       student.email || '—'],
-      ['Major',       student.major || '—'],
-      ['Year',        student.year ? `Year ${student.year}` : '—'],
-      ['Group',       student.lectureGroup ? `Group ${student.lectureGroup} — Section ${student.section}` : '—'],
-      ['CGPA',        +(cgpa ?? 0).toFixed(2)],
-      ['Standing',    getCgpaLabel(cgpa)],
-      ['Enrolled Courses', enrolled.length],
-      ['Total Credits', totalCredits],
-      ['Graded Courses', grades.length],
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(infoData);
-    ws['!cols'] = [{ wch: 22 }, { wch: 35 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Student Info');
+    sheets.push({
+      name: 'Student Info',
+      bannerRowIndex: 0,
+      headerRowIndex: 3,
+      colWidths: [22, 35],
+      rows: [
+        ['HNU University Portal — Student Report'],
+        [`Generated: ${now}`],
+        [],
+        ['Field', 'Value'],
+        ['Full Name',   `${student.firstName} ${student.lastName}`],
+        ['Student ID',  student.studentId || '—'],
+        ['Email',       student.email || '—'],
+        ['Major',       student.major || '—'],
+        ['Year',        student.year ? `Year ${student.year}` : '—'],
+        ['Group',       student.lectureGroup ? `Group ${student.lectureGroup} — Section ${student.section}` : '—'],
+        ['CGPA',        +(cgpa ?? 0).toFixed(2)],
+        ['Standing',    getCgpaLabel(cgpa)],
+        ['Enrolled Courses', enrolled.length],
+        ['Total Credits', totalCredits],
+        ['Graded Courses', grades.length],
+      ],
+    });
   }
 
-  // ── Grades sheet — full detail ───────────────────────────────────────────
   if (sections.grades && grades.length > 0) {
     const passGP = 1.0;
     const passCount = grades.filter(g => (g.semesterGrade?.gradePoint ?? 0) >= passGP).length;
@@ -267,86 +278,89 @@ const generateStudentExcel = async (sections, student, gradesData) => {
       'Final Score', 'Practical Score', 'Total (/100)',
       'Letter Grade', 'GPA Points', 'Weighted Points', 'Status', 'Retake'
     ];
-    const gradesRows = [
-      [`HNU University Portal — Grade Record: ${student.firstName} ${student.lastName} (${student.studentId || ''})`],
-      [`CGPA: ${(cgpa ?? 0).toFixed(2)}  |  Pass: ${passCount}  |  Fail: ${failCount}  |  Credits Earned: ${totalCreditsEarned}/${totalCreditsAttempted}  |  Generated: ${now}`],
-      [],
-      gradesHeader,
-      ...grades.map(g => {
-        const sg       = g.semesterGrade || {};
-        const credits  = g.course?.credits || 0;
-        const gp       = sg.gradePoint ?? 0;
-        const weighted = +(gp * credits).toFixed(2);
-        const status   = gp >= passGP ? 'PASS' : 'FAIL';
-        return [
-          g.semester || '—',
-          g.year || '—',
-          g.course?.courseCode || '—',
-          g.course?.courseName || '—',
-          g.course?.major || 'Shared',
-          g.course?.year ? `Year ${g.course.year}` : '—',
-          g.course?.semester || '—',
-          credits,
-          g.course?.instructor || '—',
-          sg.finalScore != null ? +sg.finalScore : '—',
-          sg.practicalScore != null ? +sg.practicalScore : '—',
-          calcTotal(g),
-          sg.grade || '—',
-          +Number(gp).toFixed(2),
-          weighted,
-          status,
-          g.isRetake ? 'Yes' : 'No',
-        ];
-      }),
-      [],
-      ['', '', '', '', '', '', '', '', '', '', '', '', 'CGPA →', +(cgpa ?? 0).toFixed(2), '', '', ''],
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(gradesRows);
-    ws['!cols'] = [
-      { wch: 12 }, { wch: 6  }, { wch: 13 }, { wch: 30 }, { wch: 10 }, { wch: 11 }, { wch: 7 },
-      { wch: 8  }, { wch: 22 },
-      { wch: 11 }, { wch: 17 }, { wch: 12 }, { wch: 13 },
-      { wch: 14 }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 7 },
-    ];
-    XLSX.utils.book_append_sheet(wb, ws, 'Grades');
+    sheets.push({
+      name: 'Grades',
+      bannerRowIndex: 0,
+      headerRowIndex: 3,
+      colWidths: [12, 6, 13, 30, 10, 11, 7, 8, 22, 11, 17, 12, 13, 14, 11, 16, 8],
+      rows: [
+        [`HNU University Portal — Grade Record: ${student.firstName} ${student.lastName} (${student.studentId || ''})`],
+        [`CGPA: ${(cgpa ?? 0).toFixed(2)}  |  Pass: ${passCount}  |  Fail: ${failCount}  |  Credits Earned: ${totalCreditsEarned}/${totalCreditsAttempted}  |  Generated: ${now}`],
+        [],
+        gradesHeader,
+        ...grades.map(g => {
+          const sg       = g.semesterGrade || {};
+          const credits  = g.course?.credits || 0;
+          const gp       = sg.gradePoint ?? 0;
+          const weighted = +(gp * credits).toFixed(2);
+          const status   = gp >= passGP ? 'PASS' : 'FAIL';
+          return [
+            g.semester || '—',
+            g.year || '—',
+            g.course?.courseCode || '—',
+            g.course?.courseName || '—',
+            g.course?.major || 'Shared',
+            g.course?.year ? `Year ${g.course.year}` : '—',
+            g.course?.semester || '—',
+            credits,
+            g.course?.instructor || '—',
+            sg.finalScore != null ? +sg.finalScore : '—',
+            sg.practicalScore != null ? +sg.practicalScore : '—',
+            calcTotal(g),
+            sg.grade || '—',
+            +Number(gp).toFixed(2),
+            weighted,
+            status,
+            g.isRetake ? 'Yes' : 'No',
+          ];
+        }),
+        [],
+        ['', '', '', '', '', '', '', '', '', '', '', '', 'CGPA →', +(cgpa ?? 0).toFixed(2), '', '', ''],
+      ],
+    });
   }
 
-  // ── Enrolled courses sheet ──────────────────────────────────────────────────
   if (sections.courses) {
     const enrolled = student.enrolledCourses || [];
-    const courseRows = [
-      ['Course Code', 'Course Name', 'Major', 'Credits', 'Year', 'Semester', 'Instructor'],
-      ...enrolled.map(c => [
-        c.courseCode || '—',
-        c.courseName || '—',
-        c.major || 'Shared',
-        c.credits || '—',
-        c.year ? `Year ${c.year}` : '—',
-        c.semester || '—',
-        c.instructor || '—',
-      ]),
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(courseRows);
-    ws['!cols'] = [{ wch: 12 }, { wch: 28 }, { wch: 10 }, { wch: 8 },
-                   { wch: 7 }, { wch: 9 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Enrolled Courses');
+    sheets.push({
+      name: 'Enrolled Courses',
+      headerRowIndex: 0,
+      colWidths: [12, 28, 10, 8, 7, 9, 20],
+      rows: [
+        ['Course Code', 'Course Name', 'Major', 'Credits', 'Year', 'Semester', 'Instructor'],
+        ...enrolled.map(c => [
+          c.courseCode || '—',
+          c.courseName || '—',
+          c.major || 'Shared',
+          c.credits || '—',
+          c.year ? `Year ${c.year}` : '—',
+          c.semester || '—',
+          c.instructor || '—',
+        ]),
+      ],
+    });
   }
 
-  const fn = `HNU_Report_${student.firstName}_${student.lastName}_${new Date().toISOString().slice(0,10)}.xlsx`;
-  XLSX.writeFile(wb, fn);
+  await downloadStyledExcel({
+    fileName: `HNU_Report_${student.firstName}_${student.lastName}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheets,
+    isRTL,
+  });
 };
 
 // ── Report modal ──────────────────────────────────────────────────────────────
 const StudentReportModal = ({ student, gradesData, adminUser, onClose }) => {
+  const { t } = useLanguage();
+  const { toast } = useFeedback();
   const [sections, setSections] = useState({ info: true, grades: true, courses: true });
   const [generating, setGenerating] = useState(false);
   const [genType,    setGenType]    = useState(null);
   const toggle = (k) => setSections(s => ({ ...s, [k]: !s[k] }));
 
   const OPTS = [
-    { key: 'info',    icon: '👤', label: 'Student Information', desc: 'Name, ID, major, year, group, CGPA badge' },
-    { key: 'grades',  icon: '📊', label: 'Academic Grades',     desc: 'Full grade table per semester + CGPA summary' },
-    { key: 'courses', icon: '📚', label: 'Enrolled Courses',    desc: 'All currently enrolled courses with details' },
+    { key: 'info',    icon: <Icon name="profile" size={16} />, label: t('studentProfile.optInfo'),    desc: t('studentProfile.optInfoDesc') },
+    { key: 'grades',  icon: <Icon name="grades" size={16} />,  label: t('studentProfile.optGrades'),  desc: t('studentProfile.optGradesDesc') },
+    { key: 'courses', icon: <Icon name="courses" size={16} />, label: t('studentProfile.optCourses'), desc: t('studentProfile.optCoursesDesc') },
   ];
   const hasSelection = OPTS.some(o => sections[o.key]);
 
@@ -355,7 +369,7 @@ const StudentReportModal = ({ student, gradesData, adminUser, onClose }) => {
     try {
       if (type === 'excel') await generateStudentExcel(sections, student, gradesData);
       else                  await generateStudentPDF(sections, student, gradesData, adminUser);
-    } catch (e) { alert('Report error: ' + e.message); }
+    } catch (e) { toast(t('report.genFailed') + ': ' + e.message, 'error'); }
     finally { setGenerating(false); setGenType(null); }
   };
 
@@ -364,7 +378,7 @@ const StudentReportModal = ({ student, gradesData, adminUser, onClose }) => {
       <div className="report-modal" onClick={e => e.stopPropagation()}>
         <div className="report-modal-header">
           <div>
-            <h2>📄 Student Report</h2>
+            <h2>{t('studentProfile.reportTitle')}</h2>
             <p>{student.firstName} {student.lastName} — {student.studentId}</p>
           </div>
           <button className="report-close" onClick={onClose}>✕</button>
@@ -385,24 +399,24 @@ const StudentReportModal = ({ student, gradesData, adminUser, onClose }) => {
         </div>
 
         <div className="report-preview">
-          <span className="report-preview-label">Includes:</span>
+          <span className="report-preview-label">{t('report.willInclude')}</span>
           {OPTS.filter(o => sections[o.key]).map(o => (
             <span key={o.key} className="report-preview-chip">{o.icon} {o.label}</span>
           ))}
-          {!hasSelection && <span style={{ color:'#ef4444', fontSize:13 }}>Select at least one section</span>}
+          {!hasSelection && <span style={{ color:'#ef4444', fontSize:13 }}>{t('report.selectAtLeastOne')}</span>}
         </div>
 
         <div className="report-modal-footer">
-          <button className="report-cancel" onClick={onClose}>Cancel</button>
+          <button className="report-cancel" onClick={onClose}>{t('common.cancel')}</button>
           <button className="report-generate report-generate--excel"
             onClick={() => handleGenerate('excel')}
             disabled={generating || !hasSelection}>
-            {generating && genType === 'excel' ? '⏳ Generating…' : '📊 Download Excel'}
+            {generating && genType === 'excel' ? t('report.generating') : t('report.downloadExcel')}
           </button>
           <button className="report-generate"
             onClick={() => handleGenerate('pdf')}
             disabled={generating || !hasSelection}>
-            {generating && genType === 'pdf' ? '⏳ Generating…' : '⬇️ Download PDF'}
+            {generating && genType === 'pdf' ? t('report.generating') : t('report.downloadPdf')}
           </button>
         </div>
       </div>
@@ -457,13 +471,13 @@ const StudentProfile = () => {
         setEditGroup({ lectureGroup: studentRes.data.lectureGroup || '', section: studentRes.data.section || '' });
       } catch (err) {
         console.error('Error:', err);
-        setFetchError(err.response?.data?.message || err.message || 'Failed to load student');
+        setFetchError(err.response?.data?.message || err.message || t('studentProfile.failedLoad'));
       } finally {
         setLoading(false);
       }
     };
     fetchData();
-  }, [id]);
+  }, [id, t]);
 
   // ── Actions ──────────────────────────────────────
   const saveName = async () => {
@@ -471,8 +485,8 @@ const StudentProfile = () => {
     try {
       await studentAPI.updateStudent(id, editName);
       await refetch();
-      showMsg('✅ Name updated');
-    } catch { showMsg('❌ Failed', false); }
+      showMsg(t('studentProfile.nameUpdated'));
+    } catch { showMsg(t('studentProfile.actionFailed'), false); }
     setSaving('');
   };
 
@@ -481,42 +495,44 @@ const StudentProfile = () => {
     try {
       await studentAPI.updateStudent(id, { lectureGroup: editGroup.lectureGroup, section: editGroup.section });
       await refetch();
-      showMsg('✅ Group / Section updated');
-    } catch { showMsg('❌ Failed', false); }
+      showMsg(t('studentProfile.groupUpdated'));
+    } catch { showMsg(t('studentProfile.actionFailed'), false); }
     setSaving('');
   };
 
   const handleResetPassword = async () => {
     setSaving('pwd');
     try {
-      const pwd = resetPwd.trim() || 'student123';
+      const pwd = resetPwd.trim() || undefined;
       const res = await studentAPI.resetPassword(id, pwd);
       showMsg('✅ ' + res.data.message);
       setResetPwd('');
-    } catch { showMsg('❌ Failed', false); }
+    } catch { showMsg(t('studentProfile.actionFailed'), false); }
     setSaving('');
   };
 
   const handleAddCourse = async () => {
-    if (!addCourseId) { showMsg('❌ Select a course', false); return; }
+    if (!addCourseId) { showMsg(t('studentProfile.selectCourseReq'), false); return; }
     setSaving('add');
     try {
       const res = await studentAPI.addCourseToStudent(id, addCourseId);
       setStudent(res.data);
       setAddCourseId('');
-      showMsg('✅ Course added');
-    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || 'Failed'), false); }
+      showMsg(t('studentProfile.courseAdded'));
+    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || t('common.error')), false); }
     setSaving('');
   };
 
+  const { confirm } = useFeedback();
+
   const handleRemoveCourse = async (courseId) => {
-    if (!window.confirm('Remove this course from the student?')) return;
+    if (!(await confirm(t('studentProfile.confirmRemoveCourse'), { danger: true }))) return;
     setSaving('remove-' + courseId);
     try {
       const res = await studentAPI.removeCourseFromStudent(id, courseId);
       setStudent(res.data);
-      showMsg('✅ Course removed');
-    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || 'Failed'), false); }
+      showMsg(t('studentProfile.courseRemoved'));
+    } catch (e) { showMsg('❌ ' + (e.response?.data?.message || t('common.error')), false); }
     setSaving('');
   };
 
@@ -538,9 +554,9 @@ const StudentProfile = () => {
     (student?.enrolledCourses || []).some(c => c.schedule?.days?.includes(day))
   );
 
-  if (loading) return <div className="sp-loading"><div className="sp-spinner"></div><p>Loading...</p></div>;
-  if (fetchError) return <div className="sp-error"><p>⚠️ {fetchError}</p><button onClick={() => navigate(-1)}>← Go Back</button></div>;
-  if (!student) return <div className="sp-error"><p>Student not found.</p><button onClick={() => navigate(-1)}>← Go Back</button></div>;
+  if (loading) return <div className="sp-loading"><div className="sp-spinner"></div><p>{t('common.loading')}</p></div>;
+  if (fetchError) return <div className="sp-error"><p>⚠️ {fetchError}</p><button onClick={() => navigate(-1)}>{t('studentProfile.goBack')}</button></div>;
+  if (!student) return <div className="sp-error"><p>{t('studentProfile.notFound')}</p><button onClick={() => navigate(-1)}>{t('studentProfile.goBack')}</button></div>;
 
   const schedule    = buildSchedule();
   const cgpa        = gradesData?.cgpa || 0;
@@ -573,8 +589,8 @@ const StudentProfile = () => {
       )}
 
       <div className="sp-top-bar">
-        <button className="sp-back-btn" onClick={() => navigate(-1)}>← Back</button>
-        <button className="report-trigger-btn" onClick={() => setShowReport(true)}>📄 Download Report</button>
+        <button className="sp-back-btn" onClick={() => navigate(-1)}>{t('studentProfile.back')}</button>
+        <button className="report-trigger-btn" onClick={() => setShowReport(true)}>{t('studentProfile.downloadReport')}</button>
       </div>
 
       {/* Floating message */}
@@ -586,7 +602,7 @@ const StudentProfile = () => {
       <div className="sp-hero">
         <div className="sp-avatar">
           {student.profilePicture ? (
-            <img src={student.profilePicture.startsWith('data:') ? student.profilePicture : `${process.env.REACT_APP_API_URL || 'http://localhost:5000'}/${student.profilePicture}`}
+            <img src={(student.profilePicture.startsWith('data:') || student.profilePicture.startsWith('http://') || student.profilePicture.startsWith('https://')) ? student.profilePicture : `${API_URL}/${student.profilePicture}`}
               alt={`${student.firstName} ${student.lastName}`} className="sp-avatar-img" />
           ) : (<>{student.firstName?.[0]}{student.lastName?.[0]}</>)}
         </div>
@@ -594,35 +610,35 @@ const StudentProfile = () => {
           <h1>{student.firstName} {student.lastName}</h1>
           <p className="sp-subtitle">{student.studentId} · {student.email}</p>
           <p className="sp-meta">
-            {student.major} · Year {student.year}
-            {student.lectureGroup ? ` · Group ${student.lectureGroup} — Section ${student.section}` : ''}
+            {student.major} · {t('gradeStats.yearLabel', { year: student.year })}
+            {student.lectureGroup ? ` · ${t('studentProfile.groupSectionMeta', { group: student.lectureGroup, section: student.section })}` : ''}
           </p>
         </div>
         <div className="sp-cgpa-card" style={{ borderColor: getCgpaColor(cgpa) }}>
           <div className="sp-cgpa-value" style={{ color: getCgpaColor(cgpa) }}>{cgpa}</div>
-          <div className="sp-cgpa-label">CGPA</div>
-          <div className="sp-cgpa-status" style={{ color: getCgpaColor(cgpa) }}>{getCgpaLabel(cgpa)}</div>
+          <div className="sp-cgpa-label">{t('studentProfile.cgpa')}</div>
+          <div className="sp-cgpa-status" style={{ color: getCgpaColor(cgpa) }}>{getCgpaLabel(cgpa, t)}</div>
         </div>
       </div>
 
       {/* Stats */}
       <div className="sp-stats-row">
-        <div className="sp-stat"><div className="sp-stat-value">{enrolledCourses.length}</div><div className="sp-stat-label">Enrolled</div></div>
-        <div className="sp-stat"><div className="sp-stat-value">{grades.length}</div><div className="sp-stat-label">Grades</div></div>
-        <div className="sp-stat"><div className="sp-stat-value">{enrolledCourses.reduce((s,c)=>s+(c.credits||0),0)}</div><div className="sp-stat-label">Credits</div></div>
-        {student.lectureGroup && <div className="sp-stat"><div className="sp-stat-value">G{student.lectureGroup}</div><div className="sp-stat-label">Group</div></div>}
-        {student.section      && <div className="sp-stat"><div className="sp-stat-value">S{student.section}</div><div className="sp-stat-label">Section</div></div>}
-        <div className="sp-stat"><div className="sp-stat-value" style={{ color: getCgpaColor(cgpa) }}>{cgpa}</div><div className="sp-stat-label">CGPA</div></div>
+        <div className="sp-stat"><div className="sp-stat-value">{enrolledCourses.length}</div><div className="sp-stat-label">{t('studentProfile.enrolledStat')}</div></div>
+        <div className="sp-stat"><div className="sp-stat-value">{grades.length}</div><div className="sp-stat-label">{t('studentProfile.gradesStat')}</div></div>
+        <div className="sp-stat"><div className="sp-stat-value">{enrolledCourses.reduce((s,c)=>s+(c.credits||0),0)}</div><div className="sp-stat-label">{t('studentProfile.creditsStat')}</div></div>
+        {student.lectureGroup && <div className="sp-stat"><div className="sp-stat-value">G{student.lectureGroup}</div><div className="sp-stat-label">{t('studentProfile.groupStat')}</div></div>}
+        {student.section      && <div className="sp-stat"><div className="sp-stat-value">S{student.section}</div><div className="sp-stat-label">{t('studentProfile.sectionStat')}</div></div>}
+        <div className="sp-stat"><div className="sp-stat-value" style={{ color: getCgpaColor(cgpa) }}>{cgpa}</div><div className="sp-stat-label">{t('studentProfile.cgpa')}</div></div>
       </div>
 
       {/* Tabs */}
       <div className="sp-tabs">
         {['overview','grades','schedule', ...(isSuperAdmin ? ['manage'] : [])].map(tab => (
           <button key={tab} className={`sp-tab ${activeTab===tab?'active':''}`} onClick={() => setActiveTab(tab)}>
-            {tab==='overview'&&'📋 Overview'}
-            {tab==='grades'&&'📊 Grades'}
-            {tab==='schedule'&&'📅 Schedule'}
-            {tab==='manage'&&'⚙️ Manage'}
+            {tab==='overview' && t('studentProfile.tabOverview')}
+            {tab==='grades'   && t('studentProfile.tabGrades')}
+            {tab==='schedule' && t('studentProfile.tabSchedule')}
+            {tab==='manage'   && t('studentProfile.tabManage')}
           </button>
         ))}
       </div>
@@ -633,7 +649,7 @@ const StudentProfile = () => {
         {activeTab === 'overview' && (
           <div className="sp-overview">
             <div className="sp-section">
-              <h2>📚 Enrolled Courses ({enrolledCourses.length})</h2>
+              <h2>{t('studentProfile.enrolledCoursesHeading', { count: enrolledCourses.length })}</h2>
               {enrolledCourses.length > 0 ? (
                 <div className="sp-courses-grid">
                   {enrolledCourses.map((course, idx) => (
@@ -642,21 +658,21 @@ const StudentProfile = () => {
                       <div className="sp-course-name">{course.courseName}</div>
                       <div className="sp-course-meta">
                         <span>👤 {course.instructor}</span>
-                        <span>📚 {course.credits} credits</span>
+                        <span>📚 {t('courses.creditsCount', { credits: course.credits })}</span>
                       </div>
                       {course.schedule?.days?.length > 0 && (
-                        <div className="sp-course-schedule">🕒 {course.schedule.days.join(', ')} · {course.schedule.time}</div>
+                        <div className="sp-course-schedule">🕒 {course.schedule.days.map(d => t(`schedule.${d.toLowerCase()}`) || d).join(', ')} · {course.schedule.time}</div>
                       )}
                       {course.prerequisites?.length > 0 && (
                         <div className="sp-prereq-list">
-                          <strong>Prerequisites:</strong>
+                          <strong>{t('studentProfile.prerequisites')}:</strong>
                           {course.prerequisites.map((p,i) => <span key={i} className="sp-prereq-tag">{p}</span>)}
                         </div>
                       )}
                     </div>
                   ))}
                 </div>
-              ) : <div className="sp-empty">No enrolled courses</div>}
+              ) : <div className="sp-empty">{t('studentProfile.noEnrolled')}</div>}
             </div>
           </div>
         )}
@@ -668,24 +684,24 @@ const StudentProfile = () => {
               <div key={semester} className="sp-section">
                 <h2>📅 {semester}</h2>
                 <div className="sp-grades-table">
-                  <div className="sp-table-header"><span>Course</span><span>Code</span><span>Grade</span><span>Points</span></div>
+                  <div className="sp-table-header"><span>{t('gradeStats.colCourse')}</span><span>{t('gradeStats.colCode')}</span><span>{t('gradeStats.colGrade')}</span><span>{t('studentProfile.points')}</span></div>
                   {semGrades.map(g => (
                     <div key={g._id} className="sp-table-row">
-                      <span>{g.course?.courseName||'N/A'}</span>
-                      <span className="sp-course-code-badge">{g.course?.courseCode||'N/A'}</span>
+                      <span>{g.course?.courseName || '—'}</span>
+                      <span className="sp-course-code-badge">{g.course?.courseCode || '—'}</span>
                       <span className="sp-grade-badge" style={{color:getCgpaColor(g.semesterGrade?.gradePoint)}}>{g.semesterGrade?.grade || '—'}</span>
                       <span>{g.semesterGrade?.gradePoint != null ? Number(g.semesterGrade.gradePoint).toFixed(1) : '—'}</span>
                     </div>
                   ))}
                   <div className="sp-table-footer">
-                    <span>Semester Average</span><span></span><span></span>
+                    <span>{t('studentProfile.semAverage')}</span><span></span><span></span>
                     <span style={{color:getCgpaColor(semGrades.reduce((s,g)=>s+(g.semesterGrade?.gradePoint??0),0)/semGrades.length)}}>
                       {(semGrades.reduce((s,g)=>s+(g.semesterGrade?.gradePoint??0),0)/semGrades.length).toFixed(2)}
                     </span>
                   </div>
                 </div>
               </div>
-            )) : <div className="sp-empty">No grades recorded yet</div>}
+            )) : <div className="sp-empty">{t('studentProfile.noGrades')}</div>}
           </div>
         )}
 
@@ -693,7 +709,7 @@ const StudentProfile = () => {
         {activeTab === 'schedule' && (
           <div className="sp-schedule">
             <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10, marginBottom:16 }}>
-              <h2>📅 Weekly Schedule</h2>
+              <h2>{t('studentProfile.weeklySchedule')}</h2>
               {enrolledCourses.length > 0 && (() => {
                 // Build slots from enrolled courses for export
                 const slots = [];
@@ -713,11 +729,11 @@ const StudentProfile = () => {
                   <div style={{ display:'flex', gap:8 }}>
                     <button className="report-trigger-btn report-trigger-btn--excel"
                       onClick={() => exportScheduleExcel({ slots, title: `${student.firstName} ${student.lastName} — Schedule`, subtitle: `ID: ${student.studentId}`, fileName: fileBase + '.xlsx' })}>
-                      📊 Excel
+                      <Icon name="excel" size={15} /> {t('common.excel')}
                     </button>
                     <button className="report-trigger-btn"
                       onClick={() => exportSchedulePDF({ slots, title: `${student.firstName} ${student.lastName} — Schedule`, subtitle: `ID: ${student.studentId}`, fileName: fileBase + '.pdf' })}>
-                      📄 PDF
+                      <Icon name="pdf" size={15} /> {t('common.pdf')}
                     </button>
                   </div>
                 );
@@ -728,7 +744,7 @@ const StudentProfile = () => {
                 <div className="sp-timetable">
                   <div className="sp-timetable-header" style={{ gridTemplateColumns: `80px repeat(${activeDays.length}, 1fr)` }}>
                     <div className="sp-time-col"></div>
-                    {activeDays.map(day => <div key={day} className="sp-day-header">{day.slice(0,3)}</div>)}
+                    {activeDays.map(day => <div key={day} className="sp-day-header">{t(`schedule.${day.toLowerCase()}`)}</div>)}
                   </div>
                   {HOURS.map(hour => (
                     <div key={hour} className="sp-timetable-row" style={{ gridTemplateColumns: `80px repeat(${activeDays.length}, 1fr)` }}>
@@ -756,7 +772,7 @@ const StudentProfile = () => {
                   ))}
                 </div>
               </>
-            ) : <div className="sp-empty">No courses enrolled</div>}
+            ) : <div className="sp-empty">{t('studentProfile.noEnrolled')}</div>}
           </div>
         )}
 
@@ -766,66 +782,66 @@ const StudentProfile = () => {
 
             {/* Edit Name */}
             <div className="sp-manage-card">
-              <h3>✏️ Edit Name</h3>
+              <h3>{t('studentProfile.editName')}</h3>
               <div className="sp-manage-row">
-                <input value={editName.firstName} onChange={e=>setEditName({...editName,firstName:e.target.value})} placeholder="First Name" />
-                <input value={editName.lastName}  onChange={e=>setEditName({...editName,lastName:e.target.value})}  placeholder="Last Name" />
+                <input value={editName.firstName} onChange={e=>setEditName({...editName,firstName:e.target.value})} placeholder={t('register.firstName')} />
+                <input value={editName.lastName}  onChange={e=>setEditName({...editName,lastName:e.target.value})}  placeholder={t('register.lastName')} />
                 <button className="sp-btn-save" onClick={saveName} disabled={saving==='name'}>
-                  {saving==='name'?'Saving…':'Save Name'}
+                  {saving==='name'?t('common.saving'):t('studentProfile.saveName')}
                 </button>
               </div>
             </div>
 
             {/* Change Group / Section */}
             <div className="sp-manage-card">
-              <h3>👥 Change Group & Section</h3>
+              <h3>{t('studentProfile.changeGroup')}</h3>
               <div className="sp-manage-row">
                 <select value={editGroup.lectureGroup} onChange={e=>setEditGroup({...editGroup,lectureGroup:e.target.value})}>
-                  <option value="">— Group —</option>
-                  {[1,2,3,4,5,6].map(g=><option key={g} value={g}>Group {g}</option>)}
+                  <option value="">{t('studentProfile.selectGroupPh')}</option>
+                  {[1,2,3,4,5,6].map(g=><option key={g} value={g}>{t('viewSchedule.groupOption', { n: g })}</option>)}
                 </select>
                 <select value={editGroup.section} onChange={e=>setEditGroup({...editGroup,section:e.target.value})}>
-                  <option value="">— Section —</option>
-                  <option value="1">Section 1</option>
-                  <option value="2">Section 2</option>
+                  <option value="">{t('studentProfile.selectSectionPh')}</option>
+                  <option value="1">{t('viewSchedule.sectionOption', { n: 1 })}</option>
+                  <option value="2">{t('viewSchedule.sectionOption', { n: 2 })}</option>
                 </select>
                 <button className="sp-btn-save" onClick={saveGroup} disabled={saving==='group'}>
-                  {saving==='group'?'Saving…':'Save Group'}
+                  {saving==='group'?t('common.saving'):t('studentProfile.saveGroup')}
                 </button>
               </div>
             </div>
 
             {/* Add Course */}
             <div className="sp-manage-card">
-              <h3>➕ Add Course</h3>
+              <h3>{t('studentProfile.addCourse')}</h3>
               <div className="sp-manage-row">
                 <select value={addCourseId} onChange={e=>setAddCourseId(e.target.value)} style={{flex:2}}>
-                  <option value="">— Select course to add —</option>
+                  <option value="">{t('studentProfile.selectCourseAdd')}</option>
                   {availableCourses.map(c=>(
-                    <option key={c._id} value={c._id}>[{c.courseCode}] {c.courseName} ({c.credits}cr)</option>
+                    <option key={c._id} value={c._id}>[{c.courseCode}] {c.courseName} ({c.credits})</option>
                   ))}
                 </select>
                 <button className="sp-btn-save" onClick={handleAddCourse} disabled={saving==='add'}>
-                  {saving==='add'?'Adding…':'Add Course'}
+                  {saving==='add'?t('studentProfile.adding'):t('studentProfile.addCourseBtn')}
                 </button>
               </div>
             </div>
 
             {/* Remove Course */}
             <div className="sp-manage-card">
-              <h3>➖ Remove Course</h3>
+              <h3>{t('studentProfile.removeCourse')}</h3>
               {enrolledCourses.length === 0
-                ? <p className="sp-empty-small">No enrolled courses</p>
+                ? <p className="sp-empty-small">{t('studentProfile.noEnrolled')}</p>
                 : <div className="sp-remove-list">
                     {enrolledCourses.map(course => (
                       <div key={course._id} className="sp-remove-item">
                         <div>
                           <span className="sp-remove-code">{course.courseCode}</span>
                           <span className="sp-remove-name">{course.courseName}</span>
-                          <span className="sp-remove-credits">{course.credits} cr</span>
+                          <span className="sp-remove-credits">{t('courses.creditsCount', { credits: course.credits })}</span>
                         </div>
                         <button className="sp-btn-remove" onClick={()=>handleRemoveCourse(course._id)} disabled={saving==='remove-'+course._id}>
-                          {saving==='remove-'+course._id ? '…' : '✕ Remove'}
+                          {saving==='remove-'+course._id ? '…' : t('studentProfile.removeBtn')}
                         </button>
                       </div>
                     ))}
@@ -835,15 +851,15 @@ const StudentProfile = () => {
 
             {/* Reset Password */}
             <div className="sp-manage-card">
-              <h3>🔑 Reset Password</h3>
+              <h3>{t('studentProfile.resetPassword')}</h3>
               <div className="sp-manage-row">
                 <input type="text" value={resetPwd} onChange={e=>setResetPwd(e.target.value)}
-                  placeholder="New password (leave blank for 'student123')" style={{flex:2}} />
+                  placeholder={t('studentProfile.newPwPh')} style={{flex:2}} />
                 <button className="sp-btn-danger" onClick={handleResetPassword} disabled={saving==='pwd'}>
-                  {saving==='pwd'?'Resetting…':'Reset Password'}
+                  {saving==='pwd'?t('studentProfile.resetting'):t('studentProfile.resetPwBtn')}
                 </button>
               </div>
-              <p className="sp-manage-hint">Leaving blank resets to the default password: <code>student123</code></p>
+              <p className="sp-manage-hint">{t('studentProfile.resetPwHint')}</p>
             </div>
 
           </div>

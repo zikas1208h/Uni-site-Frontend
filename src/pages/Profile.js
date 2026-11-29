@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { studentAPI, gradeAPI } from '../services/api';
+import { studentAPI, gradeAPI, API_URL } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import Icon from '../components/Icon';
 import './Profile.css';
-
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
 const gradeClass = (g) => {
   if (!g) return '';
@@ -13,7 +12,7 @@ const gradeClass = (g) => {
 };
 
 const Profile = () => {
-  const { user } = useAuth();
+  useAuth();
   const { t } = useLanguage();
   const [profile, setProfile] = useState(null);
   const [gpaData, setGpaData] = useState({ gpa: 0, totalCredits: 0 });
@@ -58,9 +57,9 @@ const Profile = () => {
       formData.append('profilePicture', file);
       const res = await studentAPI.uploadProfilePicture(formData);
       setProfile(res.data.user);
-      setUploadMsg('Profile picture updated!');
-    } catch (err) {
-      setUploadMsg('Failed to upload. Try again.');
+      setUploadMsg(t('profile.uploadOk'));
+    } catch {
+      setUploadMsg(t('profile.uploadFail'));
     } finally {
       setUploading(false);
     }
@@ -69,14 +68,17 @@ const Profile = () => {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     if (pwdForm.next !== pwdForm.confirm) {
-      setPwdMsg({ text: '❌ New passwords do not match', ok: false }); return;
+      setPwdMsg({ text: t('profile.pwMismatch'), ok: false }); return;
     }
-    if (pwdForm.next.length < 6) {
-      setPwdMsg({ text: '❌ Password must be at least 6 characters', ok: false }); return;
+    if (pwdForm.next.length < 8) {
+      setPwdMsg({ text: t('profile.pwTooShort'), ok: false }); return;
     }
     setPwdSaving(true);
     try {
       const res = await studentAPI.changePassword({ currentPassword: pwdForm.current, newPassword: pwdForm.next });
+      if (res.data?.token) {
+        localStorage.setItem('token', res.data.token);
+      }
       setPwdMsg({ text: '✅ ' + res.data.message, ok: true });
       setPwdForm({ current: '', next: '', confirm: '' });
     } catch (err) {
@@ -95,24 +97,24 @@ const Profile = () => {
   };
 
   const getGpaLabel = (gpa) => {
-    if (gpa >= 3.4) return 'Good Standing';
-    if (gpa >= 3.0) return 'Satisfactory';
-    if (gpa >= 2.0) return 'Pass';
-    if (gpa >= 1.0) return 'Below Average';
-    return 'Probation';
+    if (gpa >= 3.4) return t('profile.standingGood');
+    if (gpa >= 3.0) return t('profile.standingSatisfactory');
+    if (gpa >= 2.0) return t('profile.standingPass');
+    if (gpa >= 1.0) return t('profile.standingBelow');
+    return t('profile.standingProbation');
   };
 
   const getSemesterLabel = (year) => {
-    const labels = { 1: '1st Year', 2: '2nd Year', 3: '3rd Year', 4: '4th Year', 5: '5th Year' };
-    return labels[year] || `Year ${year}`;
+    const keys = { 1: 'register.year1', 2: 'register.year2', 3: 'register.year3', 4: 'register.year4' };
+    return keys[year] ? t(keys[year]) : t('common.yearN', { n: year });
   };
 
-  if (loading) return <div className="loading">{t('profile.saving')}…</div>;
+  if (loading) return <div className="loading">{t('common.loading')}</div>;
   if (fetchError) return <div className="loading">⚠️ {fetchError}</div>;
   if (!profile) return <div className="loading">{t('common.noData')}</div>;
 
   const pfpSrc = profile.profilePicture
-    ? (profile.profilePicture.startsWith('data:')
+    ? (profile.profilePicture.startsWith('data:') || profile.profilePicture.startsWith('http://') || profile.profilePicture.startsWith('https://')
         ? profile.profilePicture
         : `${API_URL}/${profile.profilePicture}`)
     : null;
@@ -125,26 +127,32 @@ const Profile = () => {
 
         {/* Avatar */}
         <div className="profile-avatar-section">
-          <div className="profile-avatar-wrapper" onClick={() => fileRef.current.click()} title="Click to change photo">
+          <button
+            type="button"
+            className="profile-avatar-wrapper"
+            onClick={() => fileRef.current.click()}
+            title={t('profile.clickToChange')}
+            aria-label={t('profile.clickToChange')}
+          >
             {pfpSrc ? (
-              <img src={pfpSrc} alt="Profile" className="profile-avatar-img" />
+              <img src={pfpSrc} alt={t('profile.title')} className="profile-avatar-img" />
             ) : (
               <div className="profile-avatar-initials">{initials}</div>
             )}
-            <div className="profile-avatar-overlay"><span>📷</span></div>
-          </div>
-          <input ref={fileRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={handlePictureUpload} />
-          {uploading && <p className="upload-status uploading">Uploading...</p>}
+            <div className="profile-avatar-overlay"><Icon name="camera" size={20} /></div>
+          </button>
+          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" style={{ display: 'none' }} onChange={handlePictureUpload} />
+          {uploading && <p className="upload-status uploading">{t('profile.uploading')}</p>}
           {uploadMsg && !uploading && (
-            <p className={`upload-status ${uploadMsg.includes('Failed') ? 'error' : 'success'}`}>{uploadMsg}</p>
+            <p className={`upload-status ${uploadMsg === t('profile.uploadFail') ? 'error' : 'success'}`}>{uploadMsg}</p>
           )}
-          <p className="avatar-hint">Click photo to update</p>
+          <p className="avatar-hint">{t('profile.clickHint')}</p>
         </div>
 
         {/* Name & Role */}
         <div className="profile-name-section">
           <h1>{profile.firstName} {profile.lastName}</h1>
-          <span className="profile-role-badge">{profile.role === 'admin' ? '👨‍💼 Admin' : '🎓 Student'}</span>
+          <span className="profile-role-badge">{profile.role === 'admin' ? t('profile.roleAdmin') : t('profile.roleStudent')}</span>
         </div>
 
         {/* Info Grid */}
@@ -182,7 +190,7 @@ const Profile = () => {
               <span className="profile-info-icon">👥</span>
               <div>
                 <p className="profile-info-label">{t('profile.group')}</p>
-                <p className="profile-info-value">Group {profile.lectureGroup}</p>
+                <p className="profile-info-value">{t('common.groupN', { n: profile.lectureGroup })}</p>
               </div>
             </div>
           )}
@@ -190,8 +198,8 @@ const Profile = () => {
             <div className="profile-info-item">
               <span className="profile-info-icon">🔬</span>
               <div>
-                <p className="profile-info-label">Section</p>
-                <p className="profile-info-value">Section {profile.section}</p>
+                <p className="profile-info-label">{t('profile.section')}</p>
+                <p className="profile-info-value">{t('common.sectionN', { n: profile.section })}</p>
               </div>
             </div>
           )}
@@ -229,14 +237,14 @@ const Profile = () => {
         <div className="profile-gpa-section">
           <div className="profile-gpa-circle" style={{ '--gpa-color': getGpaColor(gpaData.gpa) }}>
             <span className="profile-gpa-value">{(gpaData.gpa ?? 0).toFixed(2)}</span>
-            <span className="profile-gpa-label">CGPA</span>
+            <span className="profile-gpa-label">{t('dashboard.cgpa')}</span>
           </div>
           <div className="profile-gpa-info">
             <p className="profile-gpa-status" style={{ color: getGpaColor(gpaData.gpa) }}>
               {getGpaLabel(gpaData.gpa)}
             </p>
-            <p className="profile-gpa-scale">Out of 4.0</p>
-            <p className="profile-gpa-courses">{grades.length} courses completed</p>
+            <p className="profile-gpa-scale">{t('profile.outOfScale')}</p>
+            <p className="profile-gpa-courses">{t('profile.coursesCompletedCount', { count: grades.length })}</p>
           </div>
         </div>
 
@@ -245,16 +253,19 @@ const Profile = () => {
           <div className="profile-completed-section">
             <h3 className="profile-section-title">✅ {t('studentProfile.grades')}</h3>
             <div className="profile-completed-list">
-              {grades.map((g) => (
+              {grades.map((g) => {
+                const letter = g.semesterGrade?.grade ?? g.grade;
+                return (
                 <div key={g._id} className="profile-completed-item">
                   <div className="profile-completed-info">
                     <span className="profile-completed-code">{g.course?.courseCode}</span>
                     <span className="profile-completed-name">{g.course?.courseName}</span>
                     <span className="profile-completed-meta">{g.semester} {g.year} · {g.course?.credits} cr</span>
                   </div>
-                  <span className={`grade-badge ${gradeClass(g.grade)}`}>{g.grade}</span>
+                  <span className={`grade-badge ${gradeClass(letter)}`}>{letter || t('grades.pending')}</span>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -269,9 +280,9 @@ const Profile = () => {
                   <div className="profile-completed-info">
                     <span className="profile-completed-code">{c.courseCode}</span>
                     <span className="profile-completed-name">{c.courseName}</span>
-                    <span className="profile-completed-meta">{c.semester} · {c.credits} cr</span>
+                    <span className="profile-completed-meta">{c.semester} · {c.credits} {t('adminDash.creditsShort')}</span>
                   </div>
-                  <span className="profile-active-badge">IN PROGRESS</span>
+                  <span className="profile-active-badge">{t('profile.inProgress')}</span>
                 </div>
               ))}
             </div>
@@ -287,7 +298,7 @@ const Profile = () => {
             <input type="password" placeholder={t('profile.confirmPassword')} value={pwdForm.confirm} onChange={e => setPwdForm({...pwdForm, confirm: e.target.value})} required />
             {pwdMsg.text && <p className={`pwd-msg ${pwdMsg.ok ? 'pwd-msg--ok' : 'pwd-msg--err'}`}>{pwdMsg.text}</p>}
             <button type="submit" className="btn-change-pwd" disabled={pwdSaving}>
-              {pwdSaving ? t('profile.saving') : `🔑 ${t('profile.changePassword')}`}
+              {pwdSaving ? t('profile.saving') : <><Icon name="password" size={16} /> <span>{t('profile.changePassword')}</span></>}
             </button>
           </form>
         </div>

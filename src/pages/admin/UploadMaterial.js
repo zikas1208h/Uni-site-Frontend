@@ -7,7 +7,7 @@ import './UploadMaterial.css';
 
 const UploadMaterial = () => {
   const navigate = useNavigate();
-  const { user, login: _login, loadUser } = useAuth();
+  const { user } = useAuth();
   const { t } = useLanguage();
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -52,8 +52,8 @@ const UploadMaterial = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
-    if (!file)           return setError('Please select a file to upload');
-    if (!formData.course) return setError('Please select a course');
+    if (!file)           return setError(t('uploadMaterial.errNoFile'));
+    if (!formData.course) return setError(t('uploadMaterial.errNoCourse'));
 
     setLoading(true);
     try {
@@ -67,7 +67,7 @@ const UploadMaterial = () => {
       data.append('uploadedBy', user?._id || user?.id || '');
 
       await materialAPI.uploadMaterial(data);
-      setSuccess('✅ Material uploaded successfully! Students have been notified.');
+      setSuccess(t('uploadMaterial.success'));
       setFile(null);
       setFormData({ course: '', title: '', description: '', type: 'lecture' });
       const fileInput = document.getElementById('file');
@@ -75,7 +75,7 @@ const UploadMaterial = () => {
       // Navigate immediately — ViewMaterials will remount and fetch fresh data
       navigate('/admin/view-materials');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to upload material');
+      setError(err.response?.data?.message || t('uploadMaterial.error'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +85,7 @@ const UploadMaterial = () => {
     <div className="upload-material">
       <div className="upload-material-header">
         <h1>📤 {t('uploadMaterial.title')}</h1>
-        <p>Add new study materials for your courses — students will be notified automatically</p>
+        <p>{t('uploadMaterial.subtitle')}</p>
       </div>
 
       {error   && <div className="alert alert-error">{error}</div>}
@@ -107,44 +107,44 @@ const UploadMaterial = () => {
             </select>
             {courses.length === 0 && !isSuperAdmin(user) && (
               <p style={{ color: '#f59e0b', fontSize: 13, marginTop: 6 }}>
-                ⚠️ No courses assigned to you. Contact admin.
+                {t('uploadMaterial.noCoursesAssigned')}
               </p>
             )}
           </div>
 
           <div className="form-group">
             <label htmlFor="title">{t('uploadMaterial.titleField')} *</label>
-            <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} required placeholder="e.g., Week 1 Lecture Notes" />
+            <input type="text" id="title" name="title" value={formData.title} onChange={handleChange} required placeholder={t('uploadMaterial.titlePlaceholder')} />
           </div>
 
           <div className="form-group">
             <label htmlFor="description">{t('uploadMaterial.description')} *</label>
-            <textarea id="description" name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder="Describe the material content..." />
+            <textarea id="description" name="description" value={formData.description} onChange={handleChange} required rows="4" placeholder={t('uploadMaterial.descPlaceholder')} />
           </div>
 
           <div className="form-group">
             <label htmlFor="type">{t('uploadMaterial.type')} *</label>
             <select id="type" name="type" value={formData.type} onChange={handleChange} required>
-              <option value="lecture">📚 Lecture</option>
+              <option value="lecture">📚 {t('uploadMaterial.lecture')}</option>
               <option value="assignment">📝 {t('assignments.assignment')}</option>
-              <option value="reading">📖 Reading</option>
-              <option value="video">🎥 Video</option>
+              <option value="reading">📖 {t('uploadMaterial.reading')}</option>
+              <option value="video">🎥 {t('uploadMaterial.video')}</option>
               <option value="other">📄 {t('uploadMaterial.other')}</option>
             </select>
           </div>
         </div>
 
         <div className="form-section">
-          <h2>📎 File Upload</h2>
+          <h2>{t('uploadMaterial.fileUploadHeading')}</h2>
           <div className="file-upload-area">
             <input type="file" id="file" onChange={handleFileChange} accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.mp4,.avi,.mov" />
             <label htmlFor="file" className="file-upload-label">
               <div className="upload-icon">📁</div>
               <div className="upload-text">
                 {file ? (
-                  <><strong>{file.name}</strong><p>Size: {(file.size / 1024 / 1024).toFixed(2)} MB</p></>
+                  <><strong>{file.name}</strong><p>{t('uploadMaterial.sizeLabel', { size: (file.size / 1024 / 1024).toFixed(2) })}</p></>
                 ) : (
-                  <><strong>{t('uploadMaterial.chooseFile')}</strong><p>or drag and drop here</p><p className="file-types">PDF, DOC, PPT, Video, ZIP (Max 50MB)</p></>
+                  <><strong>{t('uploadMaterial.chooseFile')}</strong><p>{t('uploadMaterial.dragOrClick')}</p><p className="file-types">{t('uploadMaterial.fileTypes')}</p></>
                 )}
               </div>
             </label>

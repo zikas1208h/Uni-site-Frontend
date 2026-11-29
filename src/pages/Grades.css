@@ -451,17 +451,17 @@ body.dark-mode .grades-table td:first-child {
   line-height: 1;
 }
 
-.score-chip-final .score-chip-name { color: #7c3aed; }
-.score-chip-final .score-chip-val  { color: #6d28d9; }
+.score-chip-final .score-chip-name { color: var(--text-primary); }
+.score-chip-final .score-chip-val  { color: var(--text-primary); }
 
 /* Dark mode */
-body.dark-mode .score-chip        { background: rgba(99,102,241,0.1);  border-color: rgba(99,102,241,0.25); }
-body.dark-mode .score-chip-final  { background: rgba(139,92,246,0.12); border-color: rgba(139,92,246,0.3);  }
-body.dark-mode .score-chip-empty  { background: rgba(148,163,184,0.06); }
-body.dark-mode .score-chip-name   { color: #94a3b8; }
-body.dark-mode .score-chip-val    { color: #e2e8f0; }
-body.dark-mode .score-chip-final .score-chip-name { color: #a78bfa; }
-body.dark-mode .score-chip-final .score-chip-val  { color: #c4b5fd; }
+body.dark-mode .score-chip        { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); }
+body.dark-mode .score-chip-final  { background: rgba(255,255,255,0.1);  border-color: rgba(255,255,255,0.22); }
+body.dark-mode .score-chip-empty  { background: rgba(255,255,255,0.04); }
+body.dark-mode .score-chip-name   { color: #a1a1aa; }
+body.dark-mode .score-chip-val    { color: #ffffff; }
+body.dark-mode .score-chip-final .score-chip-name { color: #d4d4d8; }
+body.dark-mode .score-chip-final .score-chip-val  { color: #ffffff; }
 
 /* ── Tab toggle (shared with ManageGrades) ── */
 .grade-mode-toggle {
@@ -472,7 +472,7 @@ body.dark-mode .score-chip-final .score-chip-val  { color: #c4b5fd; }
 .grade-mode-toggle .mode-btn {
   padding: 10px 20px;
   border-radius: 10px;
-  border: 1.5px solid rgba(148,163,184,0.25);
+  border: 1.5px solid var(--border-color);
   background: transparent;
   color: var(--text-secondary);
   font-size: 14px;
@@ -480,8 +480,8 @@ body.dark-mode .score-chip-final .score-chip-val  { color: #c4b5fd; }
   cursor: pointer;
   transition: all 0.18s;
 }
-.grade-mode-toggle .mode-btn:hover { background: rgba(59,130,246,0.07); border-color: rgba(59,130,246,0.3); color: #2563eb; }
-.grade-mode-toggle .mode-btn.active { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.45); color: #1d4ed8; }
+.grade-mode-toggle .mode-btn:hover { background: var(--hover-bg); border-color: var(--border-strong); color: var(--text-primary); }
+.grade-mode-toggle .mode-btn.active { background: var(--btn-primary-bg); border-color: var(--btn-primary-bg); color: var(--btn-primary-color); }
 
 /* ── Type badge ── */
 .comp-type-badge {
@@ -491,14 +491,15 @@ body.dark-mode .score-chip-final .score-chip-val  { color: #c4b5fd; }
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  background: rgba(148,163,184,0.15);
-  color: #64748b;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color);
 }
-.comp-type-badge[data-type="quiz"]       { background: rgba(99,102,241,0.12); color: #4f46e5; }
-.comp-type-badge[data-type="assignment"] { background: rgba(34,197,94,0.10);  color: #15803d; }
-.comp-type-badge[data-type="midterm"]    { background: rgba(245,158,11,0.12); color: #b45309; }
-.comp-type-badge[data-type="final"]      { background: rgba(139,92,246,0.12); color: #7c3aed; }
-.comp-type-badge[data-type="practical"]  { background: rgba(139,92,246,0.12); color: #7c3aed; }
+.comp-type-badge[data-type="quiz"]       { background: var(--bg-tertiary); color: var(--text-primary); border-color: var(--border-strong); }
+.comp-type-badge[data-type="assignment"] { background: var(--bg-tertiary); color: var(--text-primary); }
+.comp-type-badge[data-type="midterm"]    { background: var(--bg-tertiary); color: var(--text-primary); }
+.comp-type-badge[data-type="final"]      { background: var(--btn-primary-bg); color: var(--btn-primary-color); border-color: var(--btn-primary-bg); }
+.comp-type-badge[data-type="practical"]  { background: var(--btn-primary-bg); color: var(--btn-primary-color); border-color: var(--btn-primary-bg); }
 
 
 

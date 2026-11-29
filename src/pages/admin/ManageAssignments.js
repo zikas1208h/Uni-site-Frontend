@@ -1,24 +1,31 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { assignmentAPI, courseAPI, submissionAPI, authAPI, pageCache } from '../../services/api';
+import { Trash2 } from 'lucide-react';
+import { assignmentAPI, courseAPI, submissionAPI, authAPI, quizAPI, pageCache, API_URL, getAccessToken } from '../../services/api';
 import { useAuth, isSuperAdmin } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
+import Icon from '../../components/Icon';
+import QuizBuilderModal from '../../components/QuizBuilderModal';
+import QuizAttemptsModal from '../../components/QuizAttemptsModal';
 import './ManageAssignments.css';
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
-
 const SUBMISSION_TYPES = [
-  { value: 'none',    label: '🚫 No Submission',      hint: 'Announcement only — no submission required' },
-  { value: 'link',    label: '🔗 Online Link',         hint: 'Students submit via a URL (Moodle, Google Classroom, etc.)' },
-  { value: 'email',   label: '📧 Email',               hint: 'Students email their submission to you' },
-  { value: 'upload',  label: '📤 File Upload',         hint: 'Students upload a file directly on the portal' },
-  { value: 'inclass', label: '🏫 In-Class',            hint: 'Students hand in physically during class' },
-  { value: 'other',   label: '📋 Other',               hint: 'Custom submission method described below' },
+  { value: 'none',    labelKey: 'manageAssignments.subNoneLabel',    hintKey: 'manageAssignments.subNoneHint' },
+  { value: 'link',    labelKey: 'manageAssignments.subLinkLabel',    hintKey: 'manageAssignments.subLinkHint' },
+  { value: 'email',   labelKey: 'manageAssignments.subEmailLabel',   hintKey: 'manageAssignments.subEmailHint' },
+  { value: 'upload',  labelKey: 'manageAssignments.subUploadLabel',  hintKey: 'manageAssignments.subUploadHint' },
+  { value: 'inclass', labelKey: 'manageAssignments.subInclassLabel', hintKey: 'manageAssignments.subInclassHint' },
+  { value: 'other',   labelKey: 'manageAssignments.subOtherLabel',   hintKey: 'manageAssignments.subOtherHint' },
 ];
 
 const ManageAssignments = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { toast, confirm } = useFeedback();
   const [assignments, setAssignments] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -29,6 +36,10 @@ const ManageAssignments = () => {
   const [editId, setEditId] = useState(null);
   const [file, setFile] = useState(null);
   const [activeTab, setActiveTab] = useState('assignments'); // 'assignments' | 'quizzes'
+  const [staffQuizzes, setStaffQuizzes] = useState([]);
+  const [showQuizBuilder, setShowQuizBuilder] = useState(false);
+  const [attemptsModalQuiz, setAttemptsModalQuiz] = useState(null);
+  const [deletingQuiz, setDeletingQuiz] = useState(null);
   const [form, setForm] = useState({
     course: '', title: '', description: '',
     submissionType: 'link', submissionDetails: '', submissionLink: '',
@@ -37,19 +48,26 @@ const ManageAssignments = () => {
 
   // Submissions panel
   const [subPanel, setSubPanel] = useState(null);       // assignmentId being viewed
-  const [subAssignment, setSubAssignment] = useState(null); // full assignment object for active panel
+  const [_subAssignment, setSubAssignment] = useState(null); // full assignment object for active panel
   const [submissions, setSubmissions] = useState([]);
   const [subLoading, setSubLoading] = useState(false);
   const [feedbackState, setFeedbackState] = useState({}); // { [subId]: { feedback, marks, saving } }
   const [markingAll, setMarkingAll] = useState(false);
   const [markAllResult, setMarkAllResult] = useState('');
 
+  const loadStaffQuizzes = useCallback(async () => {
+    try {
+      const res = await quizAPI.getStaffQuizzes();
+      setStaffQuizzes(res.data || []);
+    } catch {}
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      await pageCache(`assignments:${user?._id}`, async () => {
+      await pageCache(`assignments:${user?._id}:p${page}`, async () => {
         const [asgRes, crsRes, meRes] = await Promise.all([
-          assignmentAPI.getStaffAssignments(),
+          assignmentAPI.getStaffAssignments({ paginated: '1', page, limit: 20 }),
           courseAPI.getAllCourses(),
           authAPI.getMe(),
         ]);
@@ -61,17 +79,40 @@ const ManageAssignments = () => {
               const ids = new Set((freshUser?.assignedCourses || []).map(c => (c._id || c).toString()));
               return ids.size > 0 ? allCourses.filter(c => ids.has(c._id?.toString())) : [];
             })();
-        return { assignments: asgRes.data || [], courses: filteredCourses };
+        const payload = asgRes.data || {};
+        const items = Array.isArray(payload.items) ? payload.items : (Array.isArray(payload) ? payload : []);
+        return {
+          assignments: items,
+          total: payload.total ?? items.length,
+          totalPages: payload.totalPages ?? 1,
+          courses: filteredCourses,
+        };
       }, (data) => {
         setAssignments(data.assignments);
+        setTotal(data.total ?? data.assignments.length);
+        setTotalPages(data.totalPages ?? 1);
         setCourses(data.courses);
         setLoading(false);
       });
-    } catch (e) {
-      setError('Failed to load data');
+      loadStaffQuizzes();
+    } catch {
+      setError(t('manageAssignments.failedLoad'));
       setLoading(false);
     }
-  }, [user?._id]); // eslint-disable-line
+  }, [user?._id, page, loadStaffQuizzes]); // eslint-disable-line
+
+  const handleDeleteQuiz = async (quizId) => {
+    if (!(await confirm(t('manageAssignments.confirmDeleteQuiz'), { danger: true }))) return;
+    setDeletingQuiz(quizId);
+    try {
+      await quizAPI.delete(quizId);
+      setStaffQuizzes((prev) => prev.filter((q) => q._id !== quizId));
+    } catch {
+      setError(t('manageAssignments.failedDeleteQuiz'));
+    } finally {
+      setDeletingQuiz(null);
+    }
+  };
 
   useEffect(() => { load(); }, [load]);
 
@@ -122,8 +163,8 @@ const ManageAssignments = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
-    if (!form.course) return setError('Please select a course');
-    if (!form.deadline) return setError('Please set a deadline');
+    if (!form.course) return setError(t('manageAssignments.selectCourseReq'));
+    if (!form.deadline) return setError(t('manageAssignments.setDeadlineReq'));
     setSubmitting(true);
     try {
       const fd = new FormData();
@@ -132,28 +173,28 @@ const ManageAssignments = () => {
 
       if (editId) {
         await assignmentAPI.update(editId, fd);
-        setSuccess('✅ Assignment updated!');
+        setSuccess(t('manageAssignments.updatedMsg'));
       } else {
         await assignmentAPI.create(fd);
-        setSuccess('✅ Assignment created & students notified!');
+        setSuccess(t('manageAssignments.createdMsg'));
       }
       await load();
       setTimeout(() => { setShowForm(false); resetForm(); }, 1800);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to save assignment');
+      setError(e.response?.data?.message || t('manageAssignments.failedSave'));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Delete this assignment?')) return;
+    if (!(await confirm(t('manageAssignments.confirmDeleteAssign'), { danger: true }))) return;
     setDeleting(id);
     try {
       await assignmentAPI.delete(id);
       setAssignments(p => p.filter(a => a._id !== id));
-    } catch (e) {
-      setError('Failed to delete assignment');
+    } catch {
+      setError(t('manageAssignments.failedDeleteAssign'));
     } finally {
       setDeleting(null);
     }
@@ -184,7 +225,7 @@ const ManageAssignments = () => {
     finally { setSubLoading(false); }
   };
 
-  const saveFeedback = async (subId, totalMarks) => {
+  const saveFeedback = async (subId, _totalMarks) => {
     const fs = feedbackState[subId];
     if (!fs) return;
     setFeedbackState(p => ({ ...p, [subId]: { ...p[subId], saving: true } }));
@@ -205,7 +246,7 @@ const ManageAssignments = () => {
 
   const handleMarkAllReviewed = async () => {
     if (!subPanel) return;
-    if (!window.confirm('Mark all unreviewed submissions for this assignment as "Reviewed"?')) return;
+    if (!(await confirm(t('manageAssignments.confirmMarkAll')))) return;
     setMarkingAll(true); setMarkAllResult('');
     try {
       const r = await submissionAPI.markAllReviewed(subPanel);
@@ -217,19 +258,19 @@ const ManageAssignments = () => {
       (updated.data || []).forEach(s => { fs[s._id] = { feedback: s.feedback || '', marks: s.marks ?? '', saving: false }; });
       setFeedbackState(fs);
     } catch (e) {
-      setMarkAllResult(`⚠️ ${e.response?.data?.message || 'Failed to mark submissions'}`);
+      setMarkAllResult(`⚠️ ${e.response?.data?.message || t('manageAssignments.failedMarkAll')}`);
     } finally { setMarkingAll(false); }
   };
 
   const handleDownloadSingle = async (subId, fileName) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const response = await fetch(`${API_URL}/api/submissions/download/${subId}`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        alert(err.message || 'Download failed');
+        toast(err.message || t('manageAssignments.downloadFailed'), 'error');
         return;
       }
       const blob = await response.blob();
@@ -241,14 +282,14 @@ const ManageAssignments = () => {
       link.remove();
       URL.revokeObjectURL(link.href);
     } catch (e) {
-      alert('Download failed: ' + e.message);
+      toast(t('manageAssignments.downloadFailed') + ': ' + e.message, 'error');
     }
   };
 
   const handleDownloadAll = async () => {
     if (!subPanel) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = getAccessToken();
       const url = `${API_URL}/api/submissions/assignment/${subPanel}/download-all`;
       const response = await fetch(url, {
         method: 'GET',
@@ -256,7 +297,7 @@ const ManageAssignments = () => {
       });
       if (!response.ok) {
         const err = await response.json().catch(() => ({}));
-        alert(err.message || 'Download failed');
+        toast(err.message || t('manageAssignments.downloadFailed'), 'error');
         return;
       }
       const blob = await response.blob();
@@ -271,13 +312,13 @@ const ManageAssignments = () => {
       link.remove();
       URL.revokeObjectURL(link.href);
     } catch (e) {
-      alert('Download failed: ' + e.message);
+      toast(t('manageAssignments.downloadFailed') + ': ' + e.message, 'error');
     }
   };
 
   if (loading) return (
     <div className="ma-page">
-      <div className="ma-loader"><div className="ma-spinner" /><p>Loading…</p></div>
+      <div className="ma-loader"><div className="ma-spinner" /><p>{t('common.loading')}</p></div>
     </div>
   );
 
@@ -292,30 +333,37 @@ const ManageAssignments = () => {
     <div className="ma-page">
       <div className="ma-header">
         <div>
-          <h1>{activeTab === 'quizzes' ? '📋 Manage Quizzes' : '📝 Manage Assignments'}</h1>
+          <h1>{activeTab === 'quizzes' ? t('manageAssignments.quizzesTitle') : t('manageAssignments.title')}</h1>
           <p>{activeTab === 'quizzes'
-            ? 'Create and announce quizzes — auto-added to student classwork grades'
-            : 'Create, edit and track assignments for your courses'}</p>
+            ? t('manageAssignments.quizzesSub')
+            : t('manageAssignments.subtitle')}</p>
         </div>
-        <button className="ma-btn-create" onClick={openCreate}>
-          {activeTab === 'quizzes' ? '+ New Quiz' : '+ New Assignment'}
-        </button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          {activeTab === 'quizzes' && (
+            <button className="ma-btn-create" onClick={() => setShowQuizBuilder(true)}>
+              {t('manageAssignments.createTimedQuiz')}
+            </button>
+          )}
+          <button className="ma-btn-create" onClick={openCreate}>
+            {activeTab === 'quizzes' ? t('manageAssignments.announceQuiz') : t('manageAssignments.newAssign')}
+          </button>
+        </div>
       </div>
 
       {/* ── Tabs ── */}
       <div className="grade-mode-toggle" style={{ marginBottom: 16 }}>
         <button className={`mode-btn ${activeTab === 'assignments' ? 'active' : ''}`}
           onClick={() => { setActiveTab('assignments'); setShowForm(false); resetForm('assignments'); }}>
-          📝 Assignments
+          {t('manageAssignments.tabAssignments')}
           <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
             {assignments.filter(a => a.examType !== 'quiz').length}
           </span>
         </button>
         <button className={`mode-btn ${activeTab === 'quizzes' ? 'active' : ''}`}
           onClick={() => { setActiveTab('quizzes'); setShowForm(false); resetForm('quizzes'); }}>
-          📋 Quizzes
+          {t('manageAssignments.tabQuizzes')}
           <span style={{ marginLeft:6, fontSize:11, background:'rgba(255,255,255,0.15)', borderRadius:10, padding:'1px 7px' }}>
-            {assignments.filter(a => a.examType === 'quiz').length}
+            {assignments.filter(a => a.examType === 'quiz').length + staffQuizzes.length}
           </span>
         </button>
       </div>
@@ -327,8 +375,8 @@ const ManageAssignments = () => {
         <div className="ma-form-card">
           <div className="ma-form-header">
             <h2>{editId
-              ? (activeTab === 'quizzes' ? '✏️ Edit Quiz' : '✏️ Edit Assignment')
-              : (activeTab === 'quizzes' ? '➕ New Quiz' : '➕ New Assignment')}
+              ? (activeTab === 'quizzes' ? t('manageAssignments.editQuiz') : t('manageAssignments.editAssign'))
+              : (activeTab === 'quizzes' ? t('manageAssignments.newQuiz') : t('manageAssignments.addAssign'))}
             </h2>
             <button className="ma-close-btn" onClick={() => { setShowForm(false); resetForm(); }}>✕</button>
           </div>
@@ -340,9 +388,9 @@ const ManageAssignments = () => {
             <div className="ma-form-grid">
               {/* Course */}
               <div className="ma-field ma-field--full">
-                <label>Course *</label>
+                <label>{t('manageAssignments.courseLabel')} *</label>
                 <select name="course" value={form.course} onChange={handleChange} required>
-                  <option value="">— Select course —</option>
+                  <option value="">{t('manageAssignments.selectCourse')}</option>
                   {courses.map(c => (
                     <option key={c._id} value={c._id}>{c.courseCode} — {c.courseName}</option>
                   ))}
@@ -351,21 +399,21 @@ const ManageAssignments = () => {
 
               {/* Title */}
               <div className="ma-field ma-field--full">
-                <label>Assignment Title *</label>
-                <input name="title" value={form.title} onChange={handleChange} required placeholder="e.g., Week 3 Lab Report" />
+                <label>{t('manageAssignments.titleLabel')} *</label>
+                <input name="title" value={form.title} onChange={handleChange} required placeholder={t('manageAssignments.titlePh')} />
               </div>
 
               {/* Description */}
               <div className="ma-field ma-field--full">
-                <label>Description / Instructions *</label>
-                <textarea name="description" value={form.description} onChange={handleChange} required rows={4} placeholder="Describe what students need to do..." />
+                <label>{t('manageAssignments.descLabel')} *</label>
+                <textarea name="description" value={form.description} onChange={handleChange} required rows={4} placeholder={t('manageAssignments.descPh')} />
               </div>
 
               {/* ── Exam Announcement toggle ── */}
               <div className="ma-field ma-field--full">
                 <label className="ma-checkbox-label">
                   <input type="checkbox" name="isAnnouncement" checked={!!form.isAnnouncement} onChange={handleChange} />
-                  <span>📅 This is an Exam / Quiz Announcement (no submission required)</span>
+                  <span>{t('manageAssignments.announcementToggle')}</span>
                 </label>
               </div>
 
@@ -373,25 +421,25 @@ const ManageAssignments = () => {
               {form.isAnnouncement && (
                 <>
                   <div className="ma-field">
-                    <label>Exam Type *</label>
+                    <label>{t('manageAssignments.examType')} *</label>
                     <select name="examType" value={form.examType} onChange={handleChange}>
-                      <option value="none">— Select type —</option>
-                      <option value="quiz">📋 Quiz</option>
-                      <option value="midterm">📄 Midterm</option>
-                      <option value="final">🎓 Final Exam</option>
+                      <option value="none">{t('manageAssignments.selectType')}</option>
+                      <option value="quiz">{t('manageAssignments.typeQuiz')}</option>
+                      <option value="midterm">{t('manageAssignments.typeMidterm')}</option>
+                      <option value="final">{t('manageAssignments.typeFinal')}</option>
                     </select>
                   </div>
                   <div className="ma-field">
-                    <label>Duration (minutes)</label>
+                    <label>{t('manageAssignments.durationMin')}</label>
                     <input name="examDuration" value={form.examDuration} onChange={handleChange} type="number" min="1" placeholder="e.g. 90" />
                   </div>
                   <div className="ma-field ma-field--full">
-                    <label>Location / Room</label>
-                    <input name="examLocation" value={form.examLocation} onChange={handleChange} placeholder="e.g. Amphitheatre A, Room 201" />
+                    <label>{t('manageAssignments.locationRoom')}</label>
+                    <input name="examLocation" value={form.examLocation} onChange={handleChange} placeholder={t('manageAssignments.locationPh')} />
                   </div>
                   <div className="ma-field ma-field--full">
-                    <label>Materials / Topics Covered</label>
-                    <textarea name="materialsCovered" value={form.materialsCovered} onChange={handleChange} rows={3} placeholder="e.g. Chapters 1-4, Lectures 1-6, Data Structures..." />
+                    <label>{t('manageAssignments.topicsCovered')}</label>
+                    <textarea name="materialsCovered" value={form.materialsCovered} onChange={handleChange} rows={3} placeholder={t('manageAssignments.topicsPh')} />
                   </div>
                 </>
               )}
@@ -399,93 +447,142 @@ const ManageAssignments = () => {
               {/* Submission Type — hide for announcements */}
               {!form.isAnnouncement && (
                 <div className="ma-field">
-                  <label>Submission Method *</label>
+                  <label>{t('manageAssignments.subMethod')} *</label>
                   <select name="submissionType" value={form.submissionType} onChange={handleChange}>
-                    {SUBMISSION_TYPES.filter(st => st.value !== 'none').map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
+                    {SUBMISSION_TYPES.filter(st => st.value !== 'none').map(st => <option key={st.value} value={st.value}>{t(st.labelKey)}</option>)}
                   </select>
-                  <span className="ma-field-hint">{SUBMISSION_TYPES.find(st => st.value === form.submissionType)?.hint}</span>
+                  <span className="ma-field-hint">
+                    {(() => {
+                      const activeSub = SUBMISSION_TYPES.find(st => st.value === form.submissionType);
+                      return activeSub ? t(activeSub.hintKey) : '';
+                    })()}
+                  </span>
                 </div>
               )}
 
               {/* Deadline */}
               <div className="ma-field">
-                <label>Deadline *</label>
+                <label>{t('manageAssignments.deadline')} *</label>
                 <input type="datetime-local" name="deadline" value={form.deadline} onChange={handleChange} required />
               </div>
 
               {/* Submission Details */}
               <div className="ma-field ma-field--full">
-                <label>Submission Details</label>
+                <label>{t('manageAssignments.subDetails')}</label>
                 <input name="submissionDetails" value={form.submissionDetails} onChange={handleChange}
-                  placeholder="e.g., email to doctor@hnu.edu  or  submit on Moodle course page" />
+                  placeholder={t('manageAssignments.subDetailsPh')} />
               </div>
 
               {/* Submission Link */}
               <div className="ma-field ma-field--full">
-                <label>Submission Link (optional)</label>
+                <label>{t('manageAssignments.subLink')}</label>
                 <input name="submissionLink" value={form.submissionLink} onChange={handleChange}
                   type="url" placeholder="https://moodle.hnu.edu/assignment/xyz" />
               </div>
 
               {/* Total Marks */}
               <div className="ma-field">
-                <label>Total Marks</label>
+                <label>{t('manageAssignments.totalMarks')}</label>
                 <input name="totalMarks" value={form.totalMarks} onChange={handleChange} type="number" min="1" max="1000" />
               </div>
 
               {/* Semester / Year */}
               <div className="ma-field">
-                <label>Semester</label>
+                <label>{t('common.semester')}</label>
                 <select name="semester" value={form.semester} onChange={handleChange}>
-                  <option value="Fall">Fall</option>
-                  <option value="Spring">Spring</option>
-                  <option value="Summer">Summer</option>
+                  <option value="Fall">{t('common.fall')}</option>
+                  <option value="Spring">{t('common.spring')}</option>
+                  <option value="Summer">{t('common.summer')}</option>
                 </select>
               </div>
 
               <div className="ma-field">
-                <label>Year</label>
+                <label>{t('common.year')}</label>
                 <input name="year" value={form.year} onChange={handleChange} type="number" min="2020" max="2035" />
               </div>
 
               {/* File */}
               <div className="ma-field ma-field--full">
-                <label>Attach File (optional)</label>
+                <label>{t('manageAssignments.attachFile')}</label>
                 <div className="ma-file-zone" onClick={() => document.getElementById('ma-file-input').click()}>
                   <input id="ma-file-input" type="file" style={{ display: 'none' }}
                     accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.zip,.xlsx"
                     onChange={e => setFile(e.target.files[0] || null)} />
                   {file
                     ? <><span>📎</span><span>{file.name}</span><span className="ma-file-size">({(file.size / 1024 / 1024).toFixed(2)} MB)</span></>
-                    : <><span>📁</span><span>Click to attach a file</span><span className="ma-file-hint">PDF, DOC, PPT, ZIP…</span></>
+                    : <><span>📁</span><span>{t('manageAssignments.clickAttach')}</span><span className="ma-file-hint">PDF, DOC, PPT, ZIP…</span></>
                   }
                 </div>
               </div>
             </div>
 
             <div className="ma-form-actions">
-              <button type="button" className="ma-btn-cancel" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button>
+              <button type="button" className="ma-btn-cancel" onClick={() => { setShowForm(false); resetForm(); }}>{t('common.cancel')}</button>
               <button type="submit" className="ma-btn-submit" disabled={submitting}>
-                {submitting ? 'Saving…' : editId
-                  ? (activeTab === 'quizzes' ? '💾 Update Quiz' : '💾 Update Assignment')
-                  : (activeTab === 'quizzes' ? '📋 Create Quiz & Notify' : '📤 Create & Notify Students')}
+                {submitting ? t('common.saving') : editId
+                  ? (activeTab === 'quizzes' ? t('manageAssignments.updateQuizBtn') : t('manageAssignments.updateAssignBtn'))
+                  : (activeTab === 'quizzes' ? t('manageAssignments.createQuizNotify') : t('manageAssignments.createAssignNotify'))}
               </button>
             </div>
           </form>
         </div>
       )}
 
+      {activeTab === 'quizzes' && staffQuizzes.length > 0 && (
+        <div className="ma-list" style={{ marginBottom: 20 }}>
+          {staffQuizzes.map((qz) => (
+            <div key={qz._id} className="ma-row">
+              <div className="ma-row-course">
+                <span className="ma-course-chip">{qz.course?.courseCode}</span>
+                <span className="ma-course-name">{qz.course?.courseName}</span>
+              </div>
+              <div className="ma-row-main">
+                <p className="ma-row-title">⏱️ {qz.title}</p>
+                <p className="ma-row-desc">
+                  {t('manageAssignments.quizSummary', {
+                    questions: qz.questionCount,
+                    minutes: qz.timeLimitMinutes,
+                    points: qz.totalPoints,
+                    warnings: qz.antiCheat?.maxViolations || 3,
+                  })}
+                  {qz.flaggedCount > 0 ? ` · ${t('manageAssignments.flaggedCount', { count: qz.flaggedCount })}` : ''}
+                </p>
+              </div>
+              <div className="ma-row-deadline">
+                <span className="ma-deadline-dot" style={{ background: getDeadlineColor(qz.endTime) }} />
+                <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  {new Date(qz.endTime).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </div>
+              <div className="ma-row-actions">
+                <button className="ma-btn-subs" onClick={() => setAttemptsModalQuiz(qz)}>
+                  {t('manageAssignments.attemptsBtn', { count: qz.attemptCount || 0 })}
+                </button>
+                <button
+                  className="ma-btn-del"
+                  disabled={deletingQuiz === qz._id}
+                  onClick={() => handleDeleteQuiz(qz._id)}
+                  aria-label={t('common.delete')}
+                >
+                  {deletingQuiz === qz._id ? '…' : <Trash2 size={14} aria-hidden="true" />}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* ── List ── */}
-      {listToShow.length === 0 ? (
+      {listToShow.length === 0 && (activeTab !== 'quizzes' || staffQuizzes.length === 0) ? (
         <div className="ma-empty">
-          <span>{activeTab === 'quizzes' ? '📋' : '📭'}</span>
-          <h3>No {activeTab === 'quizzes' ? 'quizzes' : 'assignments'} yet</h3>
+          <span><Icon name={activeTab === 'quizzes' ? 'clock' : 'assignments'} size={30} /></span>
+          <h3>{activeTab === 'quizzes' ? t('manageAssignments.noQuizzes') : t('manageAssignments.noAssignments')}</h3>
           <p>{activeTab === 'quizzes'
-            ? 'Create a quiz — it will be announced to students and auto-added to their classwork grades.'
-            : 'Create your first assignment and students will be notified automatically.'}
+            ? t('manageAssignments.noQuizzesSub')
+            : t('manageAssignments.noAssignmentsSub')}
           </p>
           <button className="ma-btn-create" onClick={openCreate}>
-            {activeTab === 'quizzes' ? '+ Create Quiz' : '+ Create Assignment'}
+            {activeTab === 'quizzes' ? t('manageAssignments.createQuizBtn') : t('manageAssignments.createAssignBtn')}
           </button>
         </div>
       ) : (
@@ -510,12 +607,12 @@ const ManageAssignments = () => {
                 <div className="ma-row-actions">
                   {a.submissionType === 'upload' && (
                     <button className={`ma-btn-subs ${subPanel === a._id ? 'active' : ''}`} onClick={() => openSubmissions(a)}>
-                      📥 Submissions
+                      {t('manageAssignments.submissionsBtn')}
                     </button>
                   )}
-                  <button className="ma-btn-edit" onClick={() => openEdit(a)}>✏️ Edit</button>
-                  <button className="ma-btn-del" disabled={deleting === a._id} onClick={() => handleDelete(a._id)}>
-                    {deleting === a._id ? '…' : '🗑️'}
+                  <button className="ma-btn-edit" onClick={() => openEdit(a)}>{t('manageAssignments.editBtn')}</button>
+                  <button className="ma-btn-del" disabled={deleting === a._id} onClick={() => handleDelete(a._id)} aria-label={t('common.delete')}>
+                    {deleting === a._id ? '…' : <Trash2 size={14} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -524,26 +621,26 @@ const ManageAssignments = () => {
               {subPanel === a._id && (
                 <div className="ma-subs-panel">
                   <div className="ma-subs-header">
-                    <h3>📥 Submissions for: {a.title}</h3>
+                    <h3>{t('manageAssignments.subsFor', { title: a.title })}</h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <span className="ma-subs-count">{submissions.length} submission{submissions.length !== 1 ? 's' : ''}</span>
+                      <span className="ma-subs-count">{t('manageAssignments.subsCount', { count: submissions.length })}</span>
                       {new Date(a.deadline) < new Date() && (
                         <>
                           <button
                             className="ma-btn-mark-all"
                             onClick={handleMarkAllReviewed}
                             disabled={markingAll || submissions.every(s => s.status !== 'submitted')}
-                            title="Mark all unreviewed submissions as Reviewed"
+                            title={t('manageAssignments.markAllTitle')}
                           >
-                            {markingAll ? '⏳ Marking…' : '✅ Mark All Reviewed'}
+                            {markingAll ? t('manageAssignments.marking') : t('manageAssignments.markAllReviewed')}
                           </button>
                           <button
                             className="ma-btn-download-all"
                             onClick={handleDownloadAll}
                             disabled={submissions.length === 0}
-                            title="Download all submitted files as a ZIP archive"
+                            title={t('manageAssignments.downloadAllTitle')}
                           >
-                            📦 Download All (.zip)
+                            {t('manageAssignments.downloadAllZip')}
                           </button>
                         </>
                       )}
@@ -556,9 +653,9 @@ const ManageAssignments = () => {
                   )}
 
                   {subLoading ? (
-                    <div className="ma-subs-loading"><div className="ma-spinner" /><span>Loading…</span></div>
+                    <div className="ma-subs-loading"><div className="ma-spinner" /><span>{t('common.loading')}</span></div>
                   ) : submissions.length === 0 ? (
-                    <div className="ma-subs-empty">📭 No submissions yet</div>
+                    <div className="ma-subs-empty">{t('manageAssignments.noSubsYet')}</div>
                   ) : (
                     <div className="ma-subs-list">
                       {submissions.map(s => {
@@ -572,19 +669,19 @@ const ManageAssignments = () => {
                               <p className="ma-sub-file">📎 {s.fileName}</p>
                               <p className="ma-sub-date">🕐 {new Date(s.submittedAt).toLocaleString('en-GB')}</p>
                               <span className="ma-sub-status" style={{ color: statusColor, background: statusColor + '18', border: `1px solid ${statusColor}30` }}>
-                                {s.status}
+                                {t(`manageAssignments.status_${s.status}`) || s.status}
                               </span>
                             </div>
                             <div className="ma-sub-actions">
                               <button
                                 className="ma-sub-download"
                                 onClick={() => handleDownloadSingle(s._id, s.fileName)}
-                              >📥 Download</button>
+                              >{t('manageAssignments.downloadBtn')}</button>
                               <div className="ma-sub-feedback">
                                 <input
                                   type="number"
                                   className="ma-sub-marks"
-                                  placeholder={`Marks /${a.totalMarks}`}
+                                  placeholder={t('manageAssignments.marksPh', { total: a.totalMarks })}
                                   min="0"
                                   max={a.totalMarks}
                                   value={fs.marks ?? ''}
@@ -592,7 +689,7 @@ const ManageAssignments = () => {
                                 />
                                 <textarea
                                   className="ma-sub-feedback-txt"
-                                  placeholder="Feedback (optional)…"
+                                  placeholder={t('manageAssignments.feedbackPh')}
                                   rows={2}
                                   value={fs.feedback ?? ''}
                                   onChange={e => setFeedbackState(p => ({ ...p, [s._id]: { ...p[s._id], feedback: e.target.value } }))}
@@ -602,7 +699,7 @@ const ManageAssignments = () => {
                                   disabled={fs.saving}
                                   onClick={() => saveFeedback(s._id, a.totalMarks)}
                                 >
-                                  {fs.saving ? 'Saving…' : '💾 Save'}
+                                  {fs.saving ? t('common.saving') : t('manageAssignments.saveFeedbackBtn')}
                                 </button>
                               </div>
                             </div>
@@ -616,6 +713,48 @@ const ManageAssignments = () => {
             </div>
           ))}
         </div>
+      )}
+
+      {totalPages > 1 && (
+        <div className="vs-pagination">
+          <button
+            type="button"
+            className="vs-page-btn"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            <Icon name="prev" size={15} />
+            <span>{t('pagination.prev')}</span>
+          </button>
+          <span className="vs-page-info">{t('pagination.pageOf', { page, totalPages, total })}</span>
+          <button
+            type="button"
+            className="vs-page-btn"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            <span>{t('pagination.next')}</span>
+            <Icon name="next" size={15} />
+          </button>
+        </div>
+      )}
+
+      {showQuizBuilder && (
+        <QuizBuilderModal
+          courses={courses}
+          onClose={() => setShowQuizBuilder(false)}
+          onCreated={() => {
+            setShowQuizBuilder(false);
+            loadStaffQuizzes();
+          }}
+        />
+      )}
+
+      {attemptsModalQuiz && (
+        <QuizAttemptsModal
+          quiz={attemptsModalQuiz}
+          onClose={() => setAttemptsModalQuiz(null)}
+        />
       )}
     </div>
   );

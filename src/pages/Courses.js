@@ -1,27 +1,33 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { courseAPI, gradeAPI, pageCache } from '../services/api';
+import { courseAPI, gradeAPI, registrationAPI, pageCache } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useFeedback } from '../context/FeedbackContext';
+import Icon from '../components/Icon';
 import './Courses.css';
 
 const Courses = () => {
   const [allCourses, setAllCourses]           = useState([]);
   const [enrolledCourses, setEnrolledCourses] = useState([]);
-  const [passedCourseNames, setPassedCourseNames] = useState([]);
+  const [passedIdentifiers, setPassedIdentifiers] = useState([]);
+  const [activePeriod, setActivePeriod]       = useState(undefined); // undefined=loading, null=closed, obj=open
   const [loading, setLoading]   = useState(true);
   const [enrolling, setEnrolling] = useState(null);
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { toast } = useFeedback();
 
   const isAdmin = user?.role === 'admin' || user?.role === 'superadmin' ||
                   user?.role === 'doctor' || user?.role === 'assistant';
 
   const fetchCourses = useCallback(async () => {
-    await pageCache(`courses:${user?._id}:${isAdmin}`, async () => {
-      const [allRes, enrolledRes, gradesRes] = await Promise.all([
+    const uid = user?._id || user?.id;
+    await pageCache(`courses:${uid}:${isAdmin}`, async () => {
+      const [allRes, enrolledRes, gradesRes, periodRes] = await Promise.all([
         courseAPI.getAllCourses().catch(() => ({ data: [] })),
         courseAPI.getEnrolledCourses().catch(() => ({ data: [] })),
         gradeAPI.getStudentGrades().catch(() => ({ data: [] })),
+        registrationAPI.getActivePeriod().catch(() => ({ data: { data: null } })),
       ]);
       let courses = allRes.data || [];
       if (!isAdmin && user?.major) {
@@ -30,30 +36,55 @@ const Courses = () => {
           return (isShared || course.major === user.major) && course.status !== 'completed';
         });
       }
+
+      const passed = [];
+      (gradesRes.data || []).forEach(g => {
+        const isFinalized = g.semesterGrade?.isFinalized ?? (g.grade != null && g.semesterGrade?.grade == null);
+        const gp = g.semesterGrade?.isFinalized ? g.semesterGrade.gradePoint : g.gradePoint;
+        if (isFinalized && Number(gp ?? 0) >= 1.0) {
+          if (g.course?.courseName) passed.push(g.course.courseName.toLowerCase().trim());
+          if (g.course?.courseCode) passed.push(g.course.courseCode.toLowerCase().trim());
+        }
+      });
+
       return {
         courses,
         enrolled: enrolledRes.data || [],
-        passed: (gradesRes.data || []).filter(g => g.gradePoint >= 1.0).map(g => (g.course?.courseName || '').toLowerCase().trim()),
+        passed,
+        period: periodRes.data?.data ?? null,
       };
     }, (data) => {
       setAllCourses(data.courses);
       setEnrolledCourses(data.enrolled);
-      setPassedCourseNames(data.passed);
+      setPassedIdentifiers(data.passed || []);
+      setActivePeriod(data.period ?? null);
       setLoading(false);
     });
-  }, [isAdmin, user?._id, user?.major]); // eslint-disable-line
+  }, [isAdmin, user?._id, user?.id, user?.major]);
 
   useEffect(() => { fetchCourses(); }, [fetchCourses]);
-
 
   const getUnmetPrereqs = useCallback((course) => {
     if (!course.prerequisites || course.prerequisites.length === 0) return [];
     return course.prerequisites.filter(p => {
       const lower = p.toLowerCase().trim();
       if (lower.includes('level') || lower.includes('credit') || lower.includes('completed')) return false;
-      return !passedCourseNames.includes(lower);
+      return !passedIdentifiers.includes(lower);
     });
-  }, [passedCourseNames]);
+  }, [passedIdentifiers]);
+
+  const registrationClosedReason = (() => {
+    if (isAdmin || activePeriod === undefined) return null;
+    if (!activePeriod) return t('courses.regClosed');
+    if (
+      Array.isArray(activePeriod.allowedYears) &&
+      activePeriod.allowedYears.length > 0 &&
+      !activePeriod.allowedYears.includes(Number(user?.year))
+    ) {
+      return t('courses.regClosedYear', { name: activePeriod.name, year: user?.year });
+    }
+    return null;
+  })();
 
   const handleEnroll = async (courseId) => {
     setEnrolling(courseId);
@@ -61,33 +92,44 @@ const Courses = () => {
       const response = await courseAPI.enrollInCourse(courseId);
       if (response.data.creditStatus) {
         const { creditStatus, courseDetails } = response.data;
-        alert(
-          `Successfully enrolled in ${courseDetails.courseName}!\n\n` +
-          `📚 Course Credits: ${courseDetails.credits}\n` +
-          `📊 Your CGPA: ${(creditStatus.cgpa ?? 0).toFixed(2)}\n` +
-          `⚡ Credit Limit: ${creditStatus.creditLimit} hours\n` +
-          `✅ Current Enrolled: ${creditStatus.currentCredits} hours\n` +
-          `📈 Remaining: ${creditStatus.remaining} hours`
+        toast(
+          t('courses.enrollOkWithDetails', {
+            course: courseDetails.courseName,
+            credits: courseDetails.credits,
+            cgpa: (creditStatus.cgpa ?? 0).toFixed(2),
+            limit: creditStatus.creditLimit,
+            current: creditStatus.currentCredits,
+            remaining: creditStatus.remaining,
+          }),
+          'success'
         );
       } else {
-        alert('Successfully enrolled in course!');
+        toast(t('courses.enrollOkSimple'), 'success');
       }
       fetchCourses();
     } catch (error) {
       console.error('Error enrolling:', error);
       if (error.response?.data?.unmetPrerequisites) {
-        alert(`❌ Prerequisites not met!\n\nYou must first pass:\n` +
-          error.response.data.unmetPrerequisites.map(p => `  • ${p}`).join('\n'));
+        toast(
+          `${t('courses.prereqAlertTitle')}\n` +
+            error.response.data.unmetPrerequisites.map(p => `• ${p}`).join('\n'),
+          'error'
+        );
       } else if (error.response?.data?.details) {
         const d = error.response.data.details;
-        alert(`❌ ${error.response.data.message}\n\n` +
-          `📊 Your CGPA: ${(d.cgpa ?? 0).toFixed(2)}\n` +
-          `⚡ Credit Limit: ${d.creditLimit} hours\n` +
-          `📚 Currently Enrolled: ${d.currentCredits} hours\n` +
-          `❗ This Course: ${d.courseCredits} hours\n` +
-          `📈 Available: ${d.available} hours`);
+        toast(
+          `${error.response.data.message}\n` +
+            t('courses.creditAlertDetails', {
+              cgpa: (d.cgpa ?? 0).toFixed(2),
+              limit: d.creditLimit,
+              current: d.currentCredits,
+              course: d.courseCredits,
+              available: d.available,
+            }),
+          'error'
+        );
       } else {
-        alert(error.response?.data?.message || 'Failed to enroll');
+        toast(error.response?.data?.message || t('courses.enrollFailed'), 'error');
       }
     } finally {
       setEnrolling(null);
@@ -102,6 +144,18 @@ const Courses = () => {
   return (
     <div className="courses-page">
       <h1>{t('courses.availableCourses')}</h1>
+      {!isAdmin && registrationClosedReason && (
+        <div className="reg-banner reg-banner--closed">
+          <Icon name="lock" size={16} />
+          <span>{registrationClosedReason}</span>
+        </div>
+      )}
+      {!isAdmin && activePeriod && !registrationClosedReason && (
+        <div className="reg-banner reg-banner--open">
+          <Icon name="success" size={16} />
+          <span>{t('courses.regOpenBanner')} <strong>{activePeriod.name}</strong> ({activePeriod.semester} · {t('courses.closesOn', { date: new Date(activePeriod.endDate).toLocaleDateString() })})</span>
+        </div>
+      )}
       <div className="courses-list">
         {allCourses.filter(course => isAdmin || !isEnrolled(course._id)).map((course) => {
           const enrolled = isEnrolled(course._id);
@@ -126,7 +180,7 @@ const Courses = () => {
                   <strong>{t('courses.prerequisites')}:</strong>
                   <div className="prereq-tags">
                     {course.prerequisites.map((p, i) => {
-                      const met = passedCourseNames.includes(p.toLowerCase().trim()) ||
+                      const met = passedIdentifiers.includes(p.toLowerCase().trim()) ||
                         p.toLowerCase().includes('level') || p.toLowerCase().includes('credit') ||
                         p.toLowerCase().includes('completed');
                       return (
@@ -141,11 +195,13 @@ const Courses = () => {
               {blocked && <div className="prereq-warning">🔒 {t('courses.prereqNotMet')}</div>}
               <div className="course-actions">
                 {isAdmin ? (
-                  <button className="btn-admin-info" disabled>👨‍💼 Admin View Only</button>
+                  <button className="btn-admin-info" disabled>👨‍💼 {t('courses.adminViewOnly')}</button>
                 ) : enrolled ? (
                   <button className="btn-enrolled" disabled>✓ {t('courses.enrolled')}</button>
                 ) : blocked ? (
                   <button className="btn-blocked" disabled>🔒 {t('courses.prerequisites')}</button>
+                ) : registrationClosedReason ? (
+                  <button className="btn-blocked" disabled title={registrationClosedReason}>🔒 {t('courses.regClosedBtn')}</button>
                 ) : (
                   <button className="btn-enroll" onClick={() => handleEnroll(course._id)} disabled={enrolling === course._id}>
                     {enrolling === course._id ? t('courses.enrolling') : t('courses.enroll')}

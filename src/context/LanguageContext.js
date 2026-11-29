@@ -1,5 +1,9 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import i18n from '../i18n';
+import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import i18n, {
+  SUPPORTED_LANGUAGES,
+  loadLanguage,
+  normalizeLanguageCode,
+} from '../i18n';
 
 const LanguageContext = createContext();
 
@@ -10,33 +14,63 @@ export const useLanguage = () => {
 };
 
 export const LanguageProvider = ({ children }) => {
-  const [language, setLanguageState] = useState(
-    () => localStorage.getItem('language') || 'en'
+  const [language, setLanguageState] = useState(() =>
+    normalizeLanguageCode(localStorage.getItem('language'))
   );
+  const [bundleRevision, setBundleRevision] = useState(0);
 
-  const isRTL = language === 'ar';
+  const meta = SUPPORTED_LANGUAGES.find((l) => l.code === language) || SUPPORTED_LANGUAGES[0];
+  const isRTL = meta.dir === 'rtl';
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.documentElement.dir  = isRTL ? 'rtl' : 'ltr';
+    document.documentElement.dir = meta.dir;
     document.body.classList.toggle('rtl', isRTL);
-  }, [language, isRTL]);
+  }, [language, meta.dir, isRTL]);
 
-  const setLanguage = (lang) => {
-    localStorage.setItem('language', lang);
-    i18n.changeLanguage(lang);
-    setLanguageState(lang);
-  };
+  useEffect(() => {
+    let active = true;
+    loadLanguage(language)
+      .then(() => i18n.changeLanguage(language))
+      .then(() => {
+        if (active) setBundleRevision((r) => r + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [language]);
 
-  const t = (key) => {
-    // key like "nav.dashboard" or "common.save"
-    return i18n.t(key);
-  };
+  const setLanguage = useCallback(async (rawCode) => {
+    const code = normalizeLanguageCode(rawCode);
+    localStorage.setItem('language', code);
+    try {
+      await loadLanguage(code);
+      await i18n.changeLanguage(code);
+    } catch {}
+    setLanguageState(code);
+    setBundleRevision((r) => r + 1);
+  }, []);
+
+  const t = useCallback(
+    (key, options) => {
+      void bundleRevision;
+      return i18n.t(key, options);
+    },
+    [bundleRevision]
+  );
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, isRTL, t }}>
+    <LanguageContext.Provider
+      value={{
+        language,
+        setLanguage,
+        isRTL,
+        t,
+        languages: SUPPORTED_LANGUAGES,
+      }}
+    >
       {children}
     </LanguageContext.Provider>
   );
 };
-

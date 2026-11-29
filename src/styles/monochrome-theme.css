@@ -1,0 +1,82 @@
+/* Pure Monochrome Harmonizer (Dark = #000000 & grey, Light = #ffffff & grey) */
+
+/* Override legacy blue/indigo focus & primary fills across lazy pages */
+body .grades-page,
+body .assignments-page,
+body .schedule-page,
+body .profile-page,
+body .help-page,
+body .view-students,
+body .manage-grades,
+body .view-materials,
+body .grade-statistics,
+body .registration-periods,
+body .manage-staff,
+body .schedule-config,
+body .import-pdf,
+body .create-course,
+body .upload-material,
+body .student-profile {
+  animation: smokeRise 0.48s var(--ease-smoke);
+}
+
+body.dark-mode .grades-page,
+body.dark-mode .assignments-page,
+body.dark-mode .schedule-page,
+body.dark-mode .profile-page,
+body.dark-mode .help-page,
+body.dark-mode .view-students,
+body.dark-mode .manage-grades,
+body.dark-mode .view-materials,
+body.dark-mode .grade-statistics,
+body.dark-mode .registration-periods,
+body.dark-mode .manage-staff,
+body.dark-mode .schedule-config,
+body.dark-mode .import-pdf,
+body.dark-mode .create-course,
+body.dark-mode .upload-material,
+body.dark-mode .student-profile {
+  color: var(--text-primary);
+}
+
+/* Monochrome surface elevation for secondary page cards & tables */
+body.dark-mode .semester-section,
+body.dark-mode .course-tab,
+body.dark-mode .filters-section,
+body.dark-mode .student-card,
+body.dark-mode .material-card,
+body.dark-mode .assignment-card,
+body.dark-mode .schedule-card,
+body.dark-mode .profile-card,
+body.dark-mode .course-form,
+body.dark-mode .upload-form,
+body.dark-mode .grades-form,
+body.dark-mode .modal-card,
+body.dark-mode .import-card,
+body.dark-mode .rp-card {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+body.dark-mode input:focus,
+body.dark-mode select:focus,
+body.dark-mode textarea:focus {
+  border-color: var(--accent);
+  background: #141414;
+}
+
+body.dark-mode .admin-dropdown-menu,
+body.dark-mode .report-modal {
+  background: #0d0d0d;
+  border: 1px solid #2a2a2a;
+}

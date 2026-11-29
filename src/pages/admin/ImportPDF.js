@@ -52,10 +52,10 @@ const ImportPDF = () => {
     const isPDF   = f.type === 'application/pdf' || f.name.match(/\.pdf$/i);
     const isExcel = f.name.match(/\.(xlsx|xls)$/i) || f.type.includes('spreadsheet') || f.type.includes('excel');
     if (!isPDF && !isExcel) {
-      setError('Please upload a PDF or Excel (.xlsx / .xls) file.');
+      setError(t('importPDF.errInvalidFile'));
       return;
     }
-    if (f.size > 20 * 1024 * 1024) { setError('File must be under 20 MB.'); return; }
+    if (f.size > 20 * 1024 * 1024) { setError(t('importPDF.errMaxSize')); return; }
     setFile(f); setError(''); setStage('idle'); setPreview(null); setResult(null);
   };
 
@@ -108,8 +108,8 @@ const ImportPDF = () => {
   return (
     <div className="import-page">
       <div className="import-header">
-        <h1>📥 Import File</h1>
-        <p>Upload a <strong>PDF</strong> or <strong>Excel (.xlsx)</strong> document — the system will detect its type and apply the data automatically.</p>
+        <h1>📥 {t('importPDF.title')}</h1>
+        <p>{t('importPDF.subtitlePrefix')} <strong>{t('importPDF.subtitlePDF')}</strong> {t('importPDF.subtitleOr')} <strong>{t('importPDF.subtitleExcel')}</strong> {t('importPDF.subtitleSuffix')}</p>
         {/* Format badges */}
         <div className="import-format-badges">
           <span className="import-format-badge import-format-pdf">📄 PDF</span>
@@ -136,8 +136,8 @@ const ImportPDF = () => {
 
       {docType && (
         <p className="import-override-note">
-          🔒 Type locked to <strong>{DOC_TYPES.find(d=>d.value===docType)?.label}</strong>
-          <button className="import-clear-lock" onClick={() => setDocType('')}>✕ Clear</button>
+          🔒 {t('importPDF.typeLocked')} <strong>{DOC_TYPES.find(d=>d.value===docType)?.label}</strong>
+          <button className="import-clear-lock" onClick={() => setDocType('')}>✕ {t('importPDF.clearLock')}</button>
         </p>
       )}
 
@@ -167,15 +167,15 @@ const ImportPDF = () => {
                 </span>
                 <span className="import-file-size">{(file.size / 1024).toFixed(1)} KB</span>
               </div>
-              <button className="import-change-file" onClick={e => { e.stopPropagation(); reset(); }}>✕ Remove</button>
+              <button className="import-change-file" onClick={e => { e.stopPropagation(); reset(); }}>✕ {t('importPDF.remove')}</button>
             </>
           ) : (
             <>
               <div className="import-drop-icon">⬆️</div>
               <div className="import-drop-text">
-                Drag & drop a <strong>PDF</strong> or <strong>Excel</strong> file here, or <span>click to browse</span>
+                {t('importPDF.dragDrop')} <span>{t('importPDF.clickBrowse')}</span>
               </div>
-              <div className="import-drop-sub">Supports PDF and .xlsx / .xls files up to 20 MB</div>
+              <div className="import-drop-sub">{t('importPDF.supports')}</div>
             </>
           )}
         </div>
@@ -187,7 +187,7 @@ const ImportPDF = () => {
       {file && (stage === 'idle' || stage === 'previewing') && (
         <div className="import-actions">
           <button className="import-btn-preview" onClick={handlePreview} disabled={stage === 'previewing'}>
-            {stage === 'previewing' ? '⏳ Scanning…' : '🔍 Scan & Preview'}
+            {stage === 'previewing' ? `⏳ ${t('importPDF.scanning')}` : `🔍 ${t('importPDF.scanPreview')}`}
           </button>
         </div>
       )}
@@ -197,18 +197,18 @@ const ImportPDF = () => {
         <div className="import-preview-panel">
           <div className="import-preview-header">
             <div className="import-detected-badge" style={{ background: typeColor }}>
-              {typeIcon} {detectedLabel || 'Detected: ' + preview.detectedType}
+              {typeIcon} {detectedLabel || preview.detectedType}
             </div>
             <div className="import-preview-meta">
-              {preview.lineCount} lines extracted · {file.name}
+              {preview.lineCount} {t('importPDF.linesExtracted')} · {file.name}
               {preview.fileType === 'excel' && preview.sheetName && (
-                <span className="import-sheet-badge"> · Sheet: {preview.sheetName}</span>
+                <span className="import-sheet-badge"> · {t('importPDF.sheet')} {preview.sheetName}</span>
               )}
             </div>
           </div>
 
           <div className="import-type-select-row">
-            <label>Document type:</label>
+            <label>{t('importPDF.docType')}</label>
             <select value={docType} onChange={e => setDocType(e.target.value)}>
               {DOC_TYPES.map(d => (
                 <option key={d.value} value={d.value}>{d.label}</option>
@@ -217,14 +217,14 @@ const ImportPDF = () => {
           </div>
 
           <div className="import-preview-text">
-            <strong>Extracted content preview:</strong>
+            <strong>{t('importPDF.extractedPreview')}</strong>
             <pre>{preview.preview}</pre>
           </div>
 
           {/* Show detected column mapping for transparency */}
           {preview.detectedColumns?.length > 0 && (
             <div className="import-col-map">
-              <strong>🧠 Detected columns:</strong>
+              <strong>🧠 {t('importPDF.detectedCols')}</strong>
               <div className="import-col-map-list">
                 {preview.detectedColumns.map(c => (
                   <span key={c.field} className="import-col-chip">
@@ -238,9 +238,9 @@ const ImportPDF = () => {
           )}
 
           <div className="import-actions">
-            <button className="import-btn-cancel" onClick={reset}>✕ Cancel</button>
+            <button className="import-btn-cancel" onClick={reset}>✕ {t('importPDF.cancel')}</button>
             <button className="import-btn-apply" onClick={handleApply} style={{ background: typeColor }}>
-              {TYPE_ICONS[effectiveType]} Apply to System
+              {TYPE_ICONS[effectiveType]} {t('importPDF.applyToSystem')}
             </button>
           </div>
         </div>
@@ -250,7 +250,7 @@ const ImportPDF = () => {
       {stage === 'applying' && (
         <div className="import-applying">
           <div className="import-spinner" />
-          <p>Applying data to the system…</p>
+          <p>{t('importPDF.applying')}</p>
         </div>
       )}
 
@@ -260,26 +260,26 @@ const ImportPDF = () => {
           <div className="import-result-header" style={{ borderColor: typeColor }}>
             <span className="import-result-icon">✅</span>
             <div>
-              <h2>Import Complete</h2>
+              <h2>{t('importPDF.importComplete')}</h2>
               <p>{file?.name} — {DOC_TYPES.find(d => d.value === result.detectedType)?.label || result.detectedType}</p>
             </div>
           </div>
 
           <div className="import-result-kpis">
             <div className="import-kpi" style={{ '--kc': '#22c55e' }}>
-              <span>{result.processed}</span><label>Processed</label>
+              <span>{result.processed}</span><label>{t('importPDF.processed')}</label>
             </div>
             <div className="import-kpi" style={{ '--kc': '#f59e0b' }}>
-              <span>{result.skipped}</span><label>Skipped</label>
+              <span>{result.skipped}</span><label>{t('importPDF.skipped')}</label>
             </div>
             <div className="import-kpi" style={{ '--kc': '#ef4444' }}>
-              <span>{result.errors?.length || 0}</span><label>Errors</label>
+              <span>{result.errors?.length || 0}</span><label>{t('importPDF.errors')}</label>
             </div>
           </div>
 
           {result.details?.length > 0 && (
             <div className="import-result-details">
-              <strong>Details:</strong>
+              <strong>{t('importPDF.details')}</strong>
               <div className="import-details-list">
                 {result.details.map((d, i) => (
                   <div key={i} className="import-detail-row">
@@ -299,13 +299,13 @@ const ImportPDF = () => {
 
           {result.errors?.length > 0 && (
             <div className="import-result-errors">
-              <strong>⚠️ Errors / Warnings:</strong>
+              <strong>⚠️ {t('importPDF.errorsWarnings')}</strong>
               <ul>{result.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>
             </div>
           )}
 
           <div className="import-actions">
-            <button className="import-btn-preview" onClick={reset}>📥 Import Another</button>
+            <button className="import-btn-preview" onClick={reset}>📥 {t('importPDF.importAnother')}</button>
           </div>
         </div>
       )}

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { gradeAPI, pageCache } from '../../services/api';
-import { useAuth, isSuperAdmin, isDoctor, isAssistant, isAnyAdmin } from '../../context/AuthContext';
+import { useAuth, isDoctor, isAssistant, isAnyAdmin } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
+import Icon from '../../components/Icon';
 import './GradeStatistics.css';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -243,8 +245,8 @@ const generatePDF = async (sections, data, user) => {
 
 // ── EXCEL REPORT GENERATOR ───────────────────────────────────────────────────
 const generateExcel = async (sections, data, user) => {
-  const XLSX = await import('xlsx');
-  const wb = XLSX.utils.book_new();
+  const { downloadStyledExcel } = await import('../../utils/excelExport');
+  const isRTL = typeof document !== 'undefined' && document.documentElement?.dir === 'rtl';
   const now = new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
   const role = user.role?.charAt(0).toUpperCase() + user.role?.slice(1);
   const { courses = [], majors = [], dist = [] } = data;
@@ -255,89 +257,97 @@ const generateExcel = async (sections, data, user) => {
     : '0.00';
   const passCount = courses.reduce((s, c) => s + c.passCount, 0);
   const passRate  = totalStudents ? ((passCount / totalStudents) * 100).toFixed(1) : '0';
+  const sheets = [];
 
-  // ── Summary sheet ──────────────────────────────────────────────────────────
   if (sections.summary) {
-    const summaryData = [
-      ['HNU University Portal — Academic Grade Report'],
-      [`Generated: ${now}  |  By: ${user.firstName} ${user.lastName} (${role})`],
-      [],
-      ['Metric', 'Value'],
-      ['Total Courses',     courses.length],
-      ['Graded Courses',    gradedCourses.length],
-      ['Average GPA',       parseFloat(avgGPA)],
-      ['Total Records',     totalStudents],
-      ['Pass Rate (%)',     parseFloat(passRate)],
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(summaryData);
-    ws['!cols'] = [{ wch: 30 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+    sheets.push({
+      name: 'Summary',
+      bannerRowIndex: 0,
+      headerRowIndex: 3,
+      colWidths: [30, 20],
+      rows: [
+        ['HNU University Portal — Academic Grade Report'],
+        [`Generated: ${now}  |  By: ${user.firstName} ${user.lastName} (${role})`],
+        [],
+        ['Metric', 'Value'],
+        ['Total Courses',     courses.length],
+        ['Graded Courses',    gradedCourses.length],
+        ['Average GPA',       parseFloat(avgGPA)],
+        ['Total Records',     totalStudents],
+        ['Pass Rate (%)',     parseFloat(passRate)],
+      ],
+    });
   }
 
-  // ── Grade Distribution sheet ───────────────────────────────────────────────
   if (sections.distribution && dist.length > 0) {
-    const distData = [
-      ['Grade', 'Count', 'Percentage'],
-      ...dist.map(d => {
-        const total = dist.reduce((s, x) => s + x.count, 0);
-        return [d._id, d.count, total ? +((d.count / total) * 100).toFixed(1) : 0];
-      }),
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(distData);
-    ws['!cols'] = [{ wch: 10 }, { wch: 10 }, { wch: 15 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Grade Distribution');
+    const total = dist.reduce((s, x) => s + x.count, 0);
+    sheets.push({
+      name: 'Grade Distribution',
+      headerRowIndex: 0,
+      colWidths: [10, 10, 15],
+      rows: [
+        ['Grade', 'Count', 'Percentage'],
+        ...dist.map(d => [d._id, d.count, total ? +((d.count / total) * 100).toFixed(1) : 0]),
+      ],
+    });
   }
 
-  // ── Course Statistics sheet ────────────────────────────────────────────────
   if (sections.courses && courses.length > 0) {
     const list = sections.gradedOnly ? gradedCourses : courses;
-    const courseData = [
-      ['Course Code', 'Course Name', 'Major', 'Year', 'Semester', 'Total Students',
-       'Avg GPA', 'Letter Grade', 'Pass', 'Fail', 'Pass Rate (%)'],
-      ...list.map(c => [
-        c.courseCode || '',
-        c.courseName || '',
-        c.major || 'Shared',
-        c.year || '',
-        c.semester || '',
-        c.totalStudents,
-        c.averageGradePoint > 0 ? +c.averageGradePoint.toFixed(2) : 0,
-        c.averageGradePoint > 0 ? gradeFromPoint(c.averageGradePoint) : '—',
-        c.passCount,
-        c.failCount,
-        c.totalStudents > 0 ? +((c.passCount / c.totalStudents) * 100).toFixed(1) : 0,
-      ]),
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(courseData);
-    ws['!cols'] = [{ wch: 12 }, { wch: 28 }, { wch: 10 }, { wch: 6 }, { wch: 9 },
-                   { wch: 15 }, { wch: 10 }, { wch: 13 }, { wch: 8 }, { wch: 8 }, { wch: 14 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Course Statistics');
+    sheets.push({
+      name: 'Course Statistics',
+      headerRowIndex: 0,
+      colWidths: [12, 28, 10, 6, 9, 15, 10, 13, 8, 8, 14],
+      rows: [
+        ['Course Code', 'Course Name', 'Major', 'Year', 'Semester', 'Total Students',
+         'Avg GPA', 'Letter Grade', 'Pass', 'Fail', 'Pass Rate (%)'],
+        ...list.map(c => [
+          c.courseCode || '',
+          c.courseName || '',
+          c.major || 'Shared',
+          c.year || '',
+          c.semester || '',
+          c.totalStudents,
+          c.averageGradePoint > 0 ? +c.averageGradePoint.toFixed(2) : 0,
+          c.averageGradePoint > 0 ? gradeFromPoint(c.averageGradePoint) : '—',
+          c.passCount,
+          c.failCount,
+          c.totalStudents > 0 ? +((c.passCount / c.totalStudents) * 100).toFixed(1) : 0,
+        ]),
+      ],
+    });
   }
 
-  // ── Major Statistics sheet ─────────────────────────────────────────────────
   if (sections.majors && majors.length > 0) {
-    const majorData = [
-      ['Major', 'Total Students', 'Avg GPA', 'Letter Grade', 'Total Grades', 'Performance (%)'],
-      ...majors.map(m => [
-        m.major || 'Undeclared',
-        m.totalStudents,
-        m.averageGradePoint ? +m.averageGradePoint.toFixed(2) : 0,
-        gradeFromPoint(m.averageGradePoint),
-        m.totalGrades,
-        m.averageGradePoint ? +((m.averageGradePoint / 4) * 100).toFixed(1) : 0,
-      ]),
-    ];
-    const ws = XLSX.utils.aoa_to_sheet(majorData);
-    ws['!cols'] = [{ wch: 18 }, { wch: 15 }, { wch: 10 }, { wch: 13 }, { wch: 14 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(wb, ws, 'Major Statistics');
+    sheets.push({
+      name: 'Major Statistics',
+      headerRowIndex: 0,
+      colWidths: [18, 15, 10, 13, 14, 16],
+      rows: [
+        ['Major', 'Total Students', 'Avg GPA', 'Letter Grade', 'Total Grades', 'Performance (%)'],
+        ...majors.map(m => [
+          m.major || 'Undeclared',
+          m.totalStudents,
+          m.averageGradePoint ? +m.averageGradePoint.toFixed(2) : 0,
+          gradeFromPoint(m.averageGradePoint),
+          m.totalGrades,
+          m.averageGradePoint ? +((m.averageGradePoint / 4) * 100).toFixed(1) : 0,
+        ]),
+      ],
+    });
   }
 
-  const fileName = `HNU_Grade_Report_${new Date().toISOString().slice(0, 10)}.xlsx`;
-  XLSX.writeFile(wb, fileName);
+  await downloadStyledExcel({
+    fileName: `HNU_Grade_Report_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheets,
+    isRTL,
+  });
 };
 
 // ── REPORT MODAL ──────────────────────────────────────────────────────────────
 const ReportModal = ({ data, user, onClose }) => {
+  const { t } = useLanguage();
+  const { toast } = useFeedback();
   const [sections, setSections] = useState({
     summary:      true,
     distribution: true,
@@ -361,7 +371,7 @@ const ReportModal = ({ data, user, onClose }) => {
       }
     } catch (e) {
       console.error('Report error:', e);
-      alert('Failed to generate report: ' + e.message);
+      toast(t('report.genFailed') + ': ' + e.message, 'error');
     } finally {
       setGenerating(false);
       setGenType(null);
@@ -369,10 +379,10 @@ const ReportModal = ({ data, user, onClose }) => {
   };
 
   const OPTS = [
-    { key: 'summary',      icon: '📊', label: 'Summary KPIs',        desc: 'Courses count, avg GPA, pass rate, total records' },
-    { key: 'distribution', icon: '📈', label: 'Grade Distribution',  desc: 'Visual bar + legend of A+/A/B.../F counts' },
-    { key: 'courses',      icon: '📚', label: 'Course Statistics',   desc: 'Per-course table: GPA, pass/fail, performance' },
-    { key: 'majors',       icon: '🎓', label: 'Major Statistics',    desc: 'Per-major averages and student counts' },
+    { key: 'summary',      icon: <Icon name="grades" size={16} />,  label: t('report.optSummary'),      desc: t('report.optSummaryDesc') },
+    { key: 'distribution', icon: <Icon name="stats" size={16} />,   label: t('report.optDistribution'), desc: t('report.optDistDesc') },
+    { key: 'courses',      icon: <Icon name="courses" size={16} />, label: t('report.optCourses'),      desc: t('report.optCoursesDesc') },
+    { key: 'majors',       icon: <Icon name="doctor" size={16} />,  label: t('report.optMajors'),       desc: t('report.optMajorsDesc') },
   ];
   const hasSelection = OPTS.some(o => sections[o.key]);
 
@@ -381,8 +391,8 @@ const ReportModal = ({ data, user, onClose }) => {
       <div className="report-modal" onClick={e => e.stopPropagation()}>
         <div className="report-modal-header">
           <div>
-            <h2>📄 Generate Report</h2>
-            <p>Choose sections and download as PDF or Excel</p>
+            <h2>{t('report.title')}</h2>
+            <p>{t('report.subtitle')}</p>
           </div>
           <button className="report-close" onClick={onClose}>✕</button>
         </div>
@@ -404,10 +414,10 @@ const ReportModal = ({ data, user, onClose }) => {
           {sections.courses && (
             <label className={`report-option report-suboption ${sections.gradedOnly ? 'selected' : ''}`}>
               <input type="checkbox" checked={sections.gradedOnly} onChange={() => toggle('gradedOnly')} />
-              <span className="report-option-icon">🔍</span>
+              <span className="report-option-icon"><Icon name="search" size={16} /></span>
               <div className="report-option-text">
-                <strong>Graded courses only</strong>
-                <span>Exclude courses with 0 students from the table</span>
+                <strong>{t('report.gradedOnly')}</strong>
+                <span>{t('report.gradedOnlyDesc')}</span>
               </div>
               <span className={`report-option-check ${sections.gradedOnly ? 'on' : ''}`}>
                 {sections.gradedOnly ? '✓' : ''}
@@ -417,32 +427,32 @@ const ReportModal = ({ data, user, onClose }) => {
         </div>
 
         <div className="report-preview">
-          <span className="report-preview-label">Will include:</span>
+          <span className="report-preview-label">{t('report.willInclude')}</span>
           {OPTS.filter(o => sections[o.key]).map(o => (
             <span key={o.key} className="report-preview-chip">{o.icon} {o.label}</span>
           ))}
           {!hasSelection && (
-            <span style={{ color: '#ef4444', fontSize: 13 }}>Select at least one section</span>
+            <span style={{ color: '#ef4444', fontSize: 13 }}>{t('report.selectAtLeastOne')}</span>
           )}
         </div>
 
         <div className="report-modal-footer">
-          <button className="report-cancel" onClick={onClose}>Cancel</button>
+          <button className="report-cancel" onClick={onClose}>{t('common.cancel')}</button>
           <button
             className="report-generate report-generate--excel"
             onClick={() => handleGenerate('excel')}
             disabled={generating || !hasSelection}
-            title="Download as Excel spreadsheet"
+            title={t('report.downloadExcelTitle')}
           >
-            {generating && genType === 'excel' ? '⏳ Generating…' : '📊 Download Excel'}
+            {generating && genType === 'excel' ? t('report.generating') : t('report.downloadExcel')}
           </button>
           <button
             className="report-generate"
             onClick={() => handleGenerate('pdf')}
             disabled={generating || !hasSelection}
-            title="Download as PDF document"
+            title={t('report.downloadPdfTitle')}
           >
-            {generating && genType === 'pdf' ? '⏳ Generating…' : '⬇️ Download PDF'}
+            {generating && genType === 'pdf' ? t('report.generating') : t('report.downloadPdf')}
           </button>
         </div>
       </div>
@@ -482,6 +492,7 @@ const DistBar = ({ dist }) => {
 // ── STAFF STATS VIEW (doctor / assistant / superadmin) ───────────────────────
 const StaffStats = ({ user }) => {
   const { t } = useLanguage();
+  const { toast } = useFeedback();
   const [data, setData]           = useState(null);
   const [loading, setLoading]     = useState(true);
   const [error, setError]         = useState(null);
@@ -499,13 +510,13 @@ const StaffStats = ({ user }) => {
     }).then(() => { if (!cancelled) setLoading(false); })
       .catch(e => { if (!cancelled) { setError(e.response?.data?.message || e.message); setLoading(false); } });
     return () => { cancelled = true; };
-  }, [user?._id]); // eslint-disable-line
+  }, [user?._id]);
 
-  if (loading) return <div className="loading"><div className="loading-spinner"/><p>Loading…</p></div>;
+  if (loading) return <div className="loading"><div className="loading-spinner"/><p>{t('common.loading')}</p></div>;
   if (error || !data) return (
     <div className="empty-message" style={{ textAlign:'center', padding:40 }}>
-      <p style={{ color:'#ef4444', fontWeight:700 }}>⚠️ {error || 'Failed to load statistics'}</p>
-      <button onClick={() => window.location.reload()} style={{ marginTop:12, padding:'8px 20px', background:'#374151', color:'#fff', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer' }}>🔄 Retry</button>
+      <p style={{ color:'#ef4444', fontWeight:700 }}>⚠️ {error || t('gradeStats.failedLoad')}</p>
+      <button onClick={() => window.location.reload()} style={{ marginTop:12, padding:'8px 20px', background:'#374151', color:'#fff', border:'none', borderRadius:8, fontWeight:700, cursor:'pointer' }}>{t('gradeStats.retry')}</button>
     </div>
   );
 
@@ -542,51 +553,51 @@ const StaffStats = ({ user }) => {
 
       <div className="statistics-header">
         <div>
-          <h1>📈 Grade Statistics</h1>
+          <h1>{t('gradeStats.title')}</h1>
           <p>
             {isStaff
-              ? `Statistics for your ${courses.length} assigned course${courses.length !== 1 ? 's' : ''}`
-              : 'University-wide grade statistics'}
+              ? t('gradeStats.assignedSub', { count: courses.length })
+              : t('gradeStats.uniWideSub')}
           </p>
         </div>
         <div style={{ display:'flex', gap:10, flexWrap:'wrap', alignItems:'center' }}>
           <button
             className="report-trigger-btn report-trigger-btn--excel"
-            onClick={() => generateExcel({ summary:true, distribution:true, courses:true, majors:true, gradedOnly:false }, reportData, user).catch(e => alert('Excel error: '+e.message))}
-            title="Download as Excel spreadsheet"
+            onClick={() => generateExcel({ summary:true, distribution:true, courses:true, majors:true, gradedOnly:false }, reportData, user).catch(e => toast(t('gradeStats.excelError') + ': ' + e.message, 'error'))}
+            title={t('report.downloadExcelTitle')}
           >
-            📊 Excel Report
+            {t('gradeStats.excelReport')}
           </button>
           <button
             className="report-trigger-btn"
             onClick={() => setShowReport(true)}
-            title="Customize and export report"
+            title={t('gradeStats.exportTitle')}
           >
-            📄 Export Report
+            {t('gradeStats.exportReport')}
           </button>
         </div>
       </div>
 
       {/* KPI row */}
       <div className="gs-kpi-row">
-        <div className="gs-kpi"><span className="gs-kpi-val">{courses.length}</span><span className="gs-kpi-lbl">Courses</span></div>
-        <div className="gs-kpi"><span className="gs-kpi-val" style={{ color: getGradeColor(parseFloat(avgGPA)) }}>{avgGPA}</span><span className="gs-kpi-lbl">Avg GPA (graded)</span></div>
-        <div className="gs-kpi"><span className="gs-kpi-val">{totalStudents}</span><span className="gs-kpi-lbl">Graded Records</span></div>
-        <div className="gs-kpi"><span className="gs-kpi-val" style={{ color: '#22c55e' }}>{passRate}%</span><span className="gs-kpi-lbl">Pass Rate</span></div>
+        <div className="gs-kpi"><span className="gs-kpi-val">{courses.length}</span><span className="gs-kpi-lbl">{t('gradeStats.kpiCourses')}</span></div>
+        <div className="gs-kpi"><span className="gs-kpi-val" style={{ color: getGradeColor(parseFloat(avgGPA)) }}>{avgGPA}</span><span className="gs-kpi-lbl">{t('gradeStats.kpiAvgGpa')}</span></div>
+        <div className="gs-kpi"><span className="gs-kpi-val">{totalStudents}</span><span className="gs-kpi-lbl">{t('gradeStats.kpiRecords')}</span></div>
+        <div className="gs-kpi"><span className="gs-kpi-val" style={{ color: '#22c55e' }}>{passRate}%</span><span className="gs-kpi-lbl">{t('gradeStats.kpiPassRate')}</span></div>
       </div>
 
       {/* Overall grade distribution */}
       {dist.length > 0 && (
         <div className="gs-section">
-          <h2 className="gs-section-title">Overall Grade Distribution</h2>
+          <h2 className="gs-section-title">{t('gradeStats.overallDist')}</h2>
           <DistBar dist={dist} />
         </div>
       )}
 
       {/* Tabs */}
       <div className="tabs">
-        <button className={`tab ${activeTab === 'courses' ? 'active' : ''}`} onClick={() => setActiveTab('courses')}>📊 By Course</button>
-        <button className={`tab ${activeTab === 'majors'  ? 'active' : ''}`} onClick={() => setActiveTab('majors')}>🎓 By Major</button>
+        <button className={`tab ${activeTab === 'courses' ? 'active' : ''}`} onClick={() => setActiveTab('courses')}>{t('gradeStats.tabCourses')}</button>
+        <button className={`tab ${activeTab === 'majors'  ? 'active' : ''}`} onClick={() => setActiveTab('majors')}>{t('gradeStats.tabMajors')}</button>
       </div>
 
       {/* COURSES tab */}
@@ -596,7 +607,7 @@ const StaffStats = ({ user }) => {
           <div className="gs-filters">
             <input
               className="gs-search"
-              placeholder="🔍 Search course…"
+              placeholder={t('gradeStats.searchCourse')}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -607,7 +618,7 @@ const StaffStats = ({ user }) => {
                   className={`gs-year-btn ${yearFilter === y ? 'active' : ''}`}
                   onClick={() => setYearFilter(y)}
                 >
-                  {y === 'all' ? 'All Years' : `Year ${y}`}
+                  {y === 'all' ? t('gradeStats.allYears') : t('gradeStats.yearLabel', { year: y })}
                 </button>
               ))}
             </div>
@@ -617,27 +628,27 @@ const StaffStats = ({ user }) => {
             <table>
               <thead>
                 <tr>
-                  <th>Course</th>
-                  <th>Major</th>
-                  <th>Year / Sem</th>
-                  <th>Students</th>
-                  <th>Avg GPA</th>
-                  <th>Grade</th>
-                  <th>Pass</th>
-                  <th>Fail</th>
-                  <th>Performance</th>
+                  <th>{t('gradeStats.colCourse')}</th>
+                  <th>{t('gradeStats.colMajor')}</th>
+                  <th>{t('gradeStats.colYearSem')}</th>
+                  <th>{t('gradeStats.colStudents')}</th>
+                  <th>{t('gradeStats.colAvgGpa')}</th>
+                  <th>{t('gradeStats.colGrade')}</th>
+                  <th>{t('gradeStats.colPass')}</th>
+                  <th>{t('gradeStats.colFail')}</th>
+                  <th>{t('gradeStats.colPerformance')}</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.length === 0 ? (
-                  <tr><td colSpan={9} style={{ textAlign:'center', padding:24, color:'#94a3b8' }}>No courses found.</td></tr>
+                  <tr><td colSpan={9} style={{ textAlign:'center', padding:24, color:'#94a3b8' }}>{t('gradeStats.noCourses')}</td></tr>
                 ) : filtered.map((c, i) => (
                   <tr key={i}>
                     <td>
                       <span className="course-code-badge">{c.courseCode}</span>
                       <span className="course-name-cell" style={{ marginLeft:8 }}>{c.courseName}</span>
                     </td>
-                    <td><span className="gs-major-badge">{c.major || 'Shared'}</span></td>
+                    <td><span className="gs-major-badge">{c.major || t('common.shared')}</span></td>
                     <td><span style={{ fontSize:12, color:'#64748b' }}>Y{c.year} · {c.semester}</span></td>
                     <td className="center-cell"><span className="student-count">{c.totalStudents}</span></td>
                     <td className="center-cell">
@@ -648,7 +659,7 @@ const StaffStats = ({ user }) => {
                     <td className="center-cell">
                       {c.totalStudents > 0
                         ? <span className="letter-grade" style={{ background: getGradeColor(c.averageGradePoint), color:'#fff' }}>{gradeFromPoint(c.averageGradePoint)}</span>
-                        : <span style={{ color:'#94a3b8', fontSize:12 }}>No grades</span>}
+                        : <span style={{ color:'#94a3b8', fontSize:12 }}>{t('gradeStats.noGradesCell')}</span>}
                     </td>
                     <td className="center-cell"><span style={{ color:'#22c55e', fontWeight:700 }}>{c.passCount}</span></td>
                     <td className="center-cell"><span style={{ color:'#ef4444', fontWeight:700 }}>{c.failCount}</span></td>
@@ -670,31 +681,31 @@ const StaffStats = ({ user }) => {
         <div className="statistics-content">
           <div className="majors-grid">
             {majors.length === 0
-              ? <div className="empty-message"><p>No major data available.</p></div>
+              ? <div className="empty-message"><p>{t('gradeStats.noMajors')}</p></div>
               : majors.map((m, i) => (
               <div key={i} className="major-card">
                 <div className="major-header">
-                  <h3>{m.major || 'Undeclared'}</h3>
-                  <span className="student-badge">{m.totalStudents} students</span>
+                  <h3>{m.major || t('gradeStats.undeclared')}</h3>
+                  <span className="student-badge">{t('gradeStats.studentsCount', { count: m.totalStudents })}</span>
                 </div>
                 <div className="major-stats">
                   <div className="major-stat-item">
-                    <span className="stat-label">Avg GPA</span>
+                    <span className="stat-label">{t('gradeStats.colAvgGpa')}</span>
                     <span className="stat-value" style={{ color: getGradeColor(m.averageGradePoint) }}>{m.averageGradePoint}</span>
                   </div>
                   <div className="major-stat-item">
-                    <span className="stat-label">Letter</span>
+                    <span className="stat-label">{t('gradeStats.letter')}</span>
                     <span className="letter-grade-large" style={{ background: getGradeColor(m.averageGradePoint), color:'#fff' }}>{gradeFromPoint(m.averageGradePoint)}</span>
                   </div>
                   <div className="major-stat-item">
-                    <span className="stat-label">Total Grades</span>
+                    <span className="stat-label">{t('gradeStats.totalGrades')}</span>
                     <span className="stat-value-secondary">{m.totalGrades}</span>
                   </div>
                 </div>
                 <div className="performance-bar-large">
                   <div className="performance-fill" style={{ width:`${(m.averageGradePoint/4)*100}%`, backgroundColor: getGradeColor(m.averageGradePoint) }} />
                 </div>
-                <div className="performance-label">{((m.averageGradePoint/4)*100).toFixed(0)}% Performance</div>
+                <div className="performance-label">{t('gradeStats.pctPerf', { pct: ((m.averageGradePoint/4)*100).toFixed(0) })}</div>
               </div>
             ))}
           </div>
@@ -711,16 +722,32 @@ const StudentStats = () => {
   const [studentGrades, setStudentGrades] = useState([]);
   const [gpaData, setGpaData]             = useState({ gpa: 0, totalCredits: 0 });
   const [loading, setLoading]             = useState(true);
-  const [showReport, setShowReport]       = useState(false);
 
   useEffect(() => {
     Promise.all([gradeAPI.getStudentGrades(), gradeAPI.getGPA()])
-      .then(([gr, gr2]) => { setStudentGrades(gr.data); setGpaData(gr2.data); })
+      .then(([gr, gr2]) => {
+        // Normalize: the Grade model keeps grade/scores under `semesterGrade`,
+        // but this view reads them at top level. Fall back so both shapes work
+        // and gradePoint is always a number (prevents .toFixed crashes).
+        const norm = (gr.data || []).map(g => {
+          const sg = g.semesterGrade || {};
+          return {
+            ...g,
+            grade:          g.grade          ?? sg.grade          ?? null,
+            gradePoint:     g.gradePoint      ?? sg.gradePoint     ?? 0,
+            finalScore:     g.finalScore      ?? sg.finalScore     ?? null,
+            practicalScore: g.practicalScore  ?? sg.practicalScore ?? null,
+            totalScore:     g.totalScore      ?? sg.totalScore     ?? null,
+          };
+        });
+        setStudentGrades(norm);
+        setGpaData(gr2.data);
+      })
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <div className="loading"><div className="loading-spinner"/><p>Loading…</p></div>;
+  if (loading) return <div className="loading"><div className="loading-spinner"/><p>{t('common.loading')}</p></div>;
 
   const grouped = studentGrades.reduce((acc, g) => {
     const key = `${g.semester} ${g.year}`;
@@ -730,7 +757,10 @@ const StudentStats = () => {
 
   const semGPA = (gs) => {
     let pts = 0, cr = 0;
-    gs.forEach(g => { if (!g.isRetake || g.gradePoint > 0) { pts += g.gradePoint * g.course.credits; cr += g.course.credits; } });
+    gs.forEach(g => {
+      if (!g.course?.credits) return;
+      if (!g.isRetake || g.gradePoint > 0) { pts += g.gradePoint * g.course.credits; cr += g.course.credits; }
+    });
     return cr > 0 ? (pts / cr).toFixed(2) : '0.00';
   };
 
@@ -781,12 +811,12 @@ const StudentStats = () => {
         startY: y,
         head: [['Code', 'Course Name', 'Credits', 'Quiz', 'Assignment', 'Final', 'Grade', 'GPA']],
         body: gs.map(g => [
-          g.course.courseCode, g.course.courseName, g.course.credits,
+          g.course?.courseCode || '—', g.course?.courseName || '—', g.course?.credits ?? '—',
           g.quizScore != null ? g.quizScore : '—',
           g.assignmentScore != null ? g.assignmentScore : '—',
           g.finalScore != null ? g.finalScore : '—',
-          g.grade + (g.isRetake ? ' ↩' : ''),
-          g.gradePoint.toFixed(2),
+          (g.grade || '—') + (g.isRetake ? ' ↩' : ''),
+          (g.gradePoint ?? 0).toFixed(2),
         ]),
         theme: 'grid',
         styles: { fontSize: 7.5, cellPadding: 2.5, textColor: [30, 41, 59] },
@@ -811,11 +841,10 @@ const StudentStats = () => {
   };
 
   const handleStudentExcel = async () => {
-    const XLSX = await import('xlsx');
-    const wb   = XLSX.utils.book_new();
+    const { downloadStyledExcel } = await import('../../utils/excelExport');
+    const isRTL = typeof document !== 'undefined' && document.documentElement?.dir === 'rtl';
     const now  = new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
 
-    // ── Helper: total score out of 100 ──────────────────────────────────────
     const calcTotal = (g) => {
       const q = g.quizScore != null ? Number(g.quizScore) : null;
       const a = g.assignmentScore != null ? Number(g.assignmentScore) : null;
@@ -824,9 +853,7 @@ const StudentStats = () => {
       return ((q || 0) + (a || 0) + (f || 0)).toFixed(1);
     };
 
-    const passGP = 1.0; // below 1.0 = fail
-
-    // ── Summary sheet ────────────────────────────────────────────────────────
+    const passGP = 1.0;
     const passCount = studentGrades.filter(g => g.gradePoint >= passGP).length;
     const failCount = studentGrades.length - passCount;
     const totalCreditAttempted = studentGrades.reduce((s, g) => s + (g.course?.credits || 0), 0);
@@ -847,11 +874,7 @@ const StudentStats = () => {
       ['Courses Failed',        failCount],
       ['Pass Rate (%)',         studentGrades.length ? +((passCount / studentGrades.length) * 100).toFixed(1) : 0],
     ];
-    const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
-    wsSummary['!cols'] = [{ wch: 28 }, { wch: 20 }];
-    XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
 
-    // ── Full Grades sheet — ALL info ─────────────────────────────────────────
     const gradesHeader = [
       'Semester', 'Year', 'Course Code', 'Course Name', 'Major', 'Course Year',
       'Sem No.', 'Credits', 'Instructor',
@@ -894,16 +917,24 @@ const StudentStats = () => {
       [],
       ['', '', '', '', '', '', '', '', '', '', '', '', '', 'CGPA →', +gpaData.gpa.toFixed(2), '', '', ''],
     ];
-    const wsAll = XLSX.utils.aoa_to_sheet(allGradesData);
-    wsAll['!cols'] = [
-      { wch: 12 }, { wch: 6  }, { wch: 13 }, { wch: 30 }, { wch: 10 }, { wch: 11 },
-      { wch: 7  }, { wch: 8  }, { wch: 22 },
-      { wch: 11 }, { wch: 17 }, { wch: 12 }, { wch: 18 },
-      { wch: 14 }, { wch: 11 }, { wch: 16 }, { wch: 8 }, { wch: 7 },
-    ];
-    XLSX.utils.book_append_sheet(wb, wsAll, 'All Grades');
 
-    // ── Per-semester sheets ──────────────────────────────────────────────────
+    const sheets = [
+      {
+        name: 'Summary',
+        bannerRowIndex: 0,
+        headerRowIndex: 3,
+        colWidths: [28, 20],
+        rows: summaryData,
+      },
+      {
+        name: 'All Grades',
+        bannerRowIndex: 0,
+        headerRowIndex: 3,
+        colWidths: [12, 6, 13, 30, 10, 11, 7, 8, 22, 11, 17, 12, 18, 14, 11, 16, 8, 7],
+        rows: allGradesData,
+      },
+    ];
+
     for (const [sem, gs] of Object.entries(grouped)) {
       const semHeader = [
         'Course Code', 'Course Name', 'Major', 'Credits',
@@ -931,69 +962,72 @@ const StudentStats = () => {
           g.isRetake ? 'Yes' : 'No',
         ];
       });
-      const semSheetData = [
-        [`Semester: ${sem}  |  Semester GPA: ${semGPAVal}`],
-        [`Student: ${user?.firstName} ${user?.lastName}  |  Generated: ${now}`],
-        [],
-        semHeader,
-        ...semRows,
-        [],
-        ['', '', '', '', '', '', '', '', 'Sem GPA →', +semGPAVal, '', '', ''],
-      ];
-      const ws = XLSX.utils.aoa_to_sheet(semSheetData);
-      ws['!cols'] = [
-        { wch: 13 }, { wch: 28 }, { wch: 10 }, { wch: 8 },
-        { wch: 7  }, { wch: 12 }, { wch: 7  }, { wch: 13 },
-        { wch: 8  }, { wch: 11 }, { wch: 10 }, { wch: 8 }, { wch: 7 },
-      ];
-      XLSX.utils.book_append_sheet(wb, ws, sem.slice(0, 31));
+      sheets.push({
+        name: sem.slice(0, 31),
+        bannerRowIndex: 0,
+        headerRowIndex: 3,
+        colWidths: [13, 28, 10, 8, 7, 12, 7, 13, 8, 11, 10, 8, 7],
+        rows: [
+          [`Semester: ${sem}  |  Semester GPA: ${semGPAVal}`],
+          [`Student: ${user?.firstName} ${user?.lastName}  |  Generated: ${now}`],
+          [],
+          semHeader,
+          ...semRows,
+          [],
+          ['', '', '', '', '', '', '', '', 'Sem GPA →', +semGPAVal, '', '', ''],
+        ],
+      });
     }
 
-    XLSX.writeFile(wb, `HNU_Transcript_${user?.firstName}_${user?.lastName}_${new Date().toISOString().slice(0,10)}.xlsx`);
+    await downloadStyledExcel({
+      fileName: `HNU_Transcript_${user?.firstName}_${user?.lastName}_${new Date().toISOString().slice(0, 10)}.xlsx`,
+      sheets,
+      isRTL,
+    });
   };
 
   return (
     <div className="grade-statistics">
       <div className="statistics-header">
         <div>
-          <h1>My Academic Performance</h1>
-          <p>View your grades and GPA by semester</p>
+          <h1>{t('gradeStats.stuTitle')}</h1>
+          <p>{t('gradeStats.stuSub')}</p>
         </div>
-        <button className="report-trigger-btn report-trigger-btn--excel" onClick={handleStudentExcel}>📊 Excel</button>
-        <button className="report-trigger-btn" onClick={handleStudentPDF}>📄 PDF Transcript</button>
+        <button className="report-trigger-btn report-trigger-btn--excel" onClick={handleStudentExcel}>{t('gradeStats.excelBtn')}</button>
+        <button className="report-trigger-btn" onClick={handleStudentPDF}>{t('gradeStats.pdfTranscriptBtn')}</button>
       </div>
       <div className="gpa-display-large">
         <div className="gpa-main-large">
-          <div className="gpa-label-large">Cumulative GPA</div>
+          <div className="gpa-label-large">{t('gradeStats.cumGpa')}</div>
           <div className="gpa-value-large">{gpaData.gpa.toFixed(2)}</div>
           <div className="gpa-scale-large">/ 4.0</div>
         </div>
         <div className="gpa-info-grid">
-          <div className="info-item"><span className="info-label">Total Credits</span><span className="info-value">{gpaData.totalCredits}</span></div>
-          <div className="info-item"><span className="info-label">Courses Completed</span><span className="info-value">{studentGrades.length}</span></div>
+          <div className="info-item"><span className="info-label">{t('gradeStats.totalCredits')}</span><span className="info-value">{gpaData.totalCredits}</span></div>
+          <div className="info-item"><span className="info-label">{t('gradeStats.coursesCompleted')}</span><span className="info-value">{studentGrades.length}</span></div>
         </div>
       </div>
       {Object.keys(grouped).length === 0
-        ? <div className="empty-message"><p>No grades available yet.</p></div>
+        ? <div className="empty-message"><p>{t('gradeStats.noStudentGrades')}</p></div>
         : (
           <div className="semesters-container">
             {Object.entries(grouped).map(([sem, gs]) => (
               <div key={sem} className="semester-section">
                 <div className="semester-header">
                   <h2>{sem}</h2>
-                  <span className="semester-gpa-badge">Semester GPA: {semGPA(gs)}</span>
+                  <span className="semester-gpa-badge">{t('gradeStats.semGpa')}: {semGPA(gs)}</span>
                 </div>
                 <div className="statistics-table">
                   <table>
-                    <thead><tr><th>Code</th><th>Course Name</th><th>Credits</th><th>Grade</th><th>Grade Point</th></tr></thead>
+                    <thead><tr><th>{t('gradeStats.colCode')}</th><th>{t('gradeStats.colCourseName')}</th><th>{t('gradeStats.colCredits')}</th><th>{t('gradeStats.colGrade')}</th><th>{t('gradeStats.colGradePoint')}</th></tr></thead>
                     <tbody>
                       {gs.map(g => (
                         <tr key={g._id}>
-                          <td><span className="course-code-badge">{g.course.courseCode}</span></td>
-                          <td className="course-name-cell">{g.course.courseName}{g.isRetake && <span style={{marginLeft:6,fontSize:10,color:'#d97706'}}>↩ Retook</span>}</td>
-                          <td className="center-cell"><span className="student-count">{g.course.credits}</span></td>
-                          <td className="center-cell"><span className={`grade-badge ${gradeClass(g.grade)}`}>{g.grade}</span></td>
-                          <td className="center-cell"><span className="grade-point" style={{ color: getGradeColor(g.gradePoint) }}>{g.gradePoint.toFixed(2)}</span></td>
+                          <td><span className="course-code-badge">{g.course?.courseCode || '—'}</span></td>
+                          <td className="course-name-cell">{g.course?.courseName || '—'}{g.isRetake && <span style={{marginLeft:6,fontSize:10,color:'#d97706'}}>↩ {t('grades.retook')}</span>}</td>
+                          <td className="center-cell"><span className="student-count">{g.course?.credits ?? '—'}</span></td>
+                          <td className="center-cell"><span className={`grade-badge ${gradeClass(g.grade)}`}>{g.grade || '—'}</span></td>
+                          <td className="center-cell"><span className="grade-point" style={{ color: getGradeColor(g.gradePoint) }}>{(g.gradePoint ?? 0).toFixed(2)}</span></td>
                         </tr>
                       ))}
                     </tbody>

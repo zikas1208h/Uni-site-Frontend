@@ -4,29 +4,32 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { staffAPI, courseAPI } from '../../services/api';
 import { useAuth, isSuperAdmin } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { useNavigate } from 'react-router-dom';
+import Icon from '../../components/Icon';
 import './ManageStaff.css';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const ROLE_CONFIG = {
-  superadmin: { label: 'Super Admin', icon: '👑', color: '#f59e0b', desc: 'Full access to everything' },
-  doctor:     { label: 'Doctor',      icon: '🎓', color: '#6366f1', desc: 'Manage their assigned courses, grades, materials' },
-  assistant:  { label: 'Assistant',   icon: '📋', color: '#22c55e', desc: 'View students, upload materials, manage grades for assigned courses' },
+  superadmin: { label: 'Super Admin', icon: <Icon name="staff" size={16} />,     color: '#f59e0b', desc: 'Full access to everything' },
+  doctor:     { label: 'Doctor',      icon: <Icon name="doctor" size={16} />,    color: '#6366f1', desc: 'Manage their assigned courses, grades, materials' },
+  assistant:  { label: 'Assistant',   icon: <Icon name="assistant" size={16} />, color: '#22c55e', desc: 'View students, upload materials, manage grades for assigned courses' },
 };
 
 // Permissions superadmin can toggle for doctors & assistants
 const PERMISSION_CONFIG = [
-  { key: 'canManageGrades',            label: 'Manage Grades',               icon: '📝', desc: 'Add / edit grades for enrolled students',                defaultOn: true  },
-  { key: 'canUploadMaterials',         label: 'Upload Materials',             icon: '📤', desc: 'Upload course files and materials',                      defaultOn: true  },
-  { key: 'canViewStudents',            label: 'View Students',                icon: '👨‍🎓', desc: 'Browse student profiles and enrollment info',           defaultOn: true  },
-  { key: 'canViewAllStudents',         label: 'View ALL Students',            icon: '🌐', desc: 'See every student in the system (not just course-linked)', defaultOn: false },
-  { key: 'canEditCourse',              label: 'Edit Course Details',          icon: '✏️', desc: 'Edit course name, schedule, description etc.',           defaultOn: true  },
-  { key: 'canMarkCourseStatus',        label: 'Mark Course as Completed',     icon: '✅', desc: 'Toggle a course between active / completed',             defaultOn: true  },
-  { key: 'canResetPasswords',          label: 'Reset Student Passwords',      icon: '🔑', desc: 'Reset passwords for students in their courses',          defaultOn: false },
-  { key: 'canManageStudentEnrollment', label: 'Manage Student Enrollment',    icon: '📋', desc: 'Add or remove students from courses',                    defaultOn: false },
+  { key: 'canManageGrades',            label: 'Manage Grades',               icon: <Icon name="grades" size={15} />,       desc: 'Add / edit grades for enrolled students',                defaultOn: true  },
+  { key: 'canUploadMaterials',         label: 'Upload Materials',             icon: <Icon name="upload" size={15} />,       desc: 'Upload course files and materials',                      defaultOn: true  },
+  { key: 'canViewStudents',            label: 'View Students',                icon: <Icon name="students" size={15} />,     desc: 'Browse student profiles and enrollment info',           defaultOn: true  },
+  { key: 'canViewAllStudents',         label: 'View ALL Students',            icon: <Icon name="search" size={15} />,       desc: 'See every student in the system (not just course-linked)', defaultOn: false },
+  { key: 'canEditCourse',              label: 'Edit Course Details',          icon: <Icon name="courses" size={15} />,      desc: 'Edit course name, schedule, description etc.',           defaultOn: true  },
+  { key: 'canMarkCourseStatus',        label: 'Mark Course as Completed',     icon: <Icon name="success" size={15} />,      desc: 'Toggle a course between active / completed',             defaultOn: true  },
+  { key: 'canResetPasswords',          label: 'Reset Student Passwords',      icon: <Icon name="password" size={15} />,     desc: 'Reset passwords for students in their courses',          defaultOn: false },
+  { key: 'canManageStudentEnrollment', label: 'Manage Student Enrollment',    icon: <Icon name="assignments" size={15} />,  desc: 'Add or remove students from courses',                    defaultOn: false },
 ];
 
 const DEFAULT_PERMISSIONS = Object.fromEntries(PERMISSION_CONFIG.map(p => [p.key, p.defaultOn]));
@@ -39,7 +42,7 @@ const EMPTY_FORM = {
 };
 
 // ── Helper ───────────────────────────────────────────────────────────────────
-const roleLabel = (role) => ROLE_CONFIG[role]?.label || role;
+const _roleLabel = (role) => ROLE_CONFIG[role]?.label || role;
 const roleColor = (role) => ROLE_CONFIG[role]?.color || '#94a3b8';
 
 // Normalise year: handles academic year 1-4 OR old calendar years 2024-2027
@@ -53,6 +56,7 @@ const getAcademicYear = (year) => {
 export default function ManageStaff() {
   const { user } = useAuth();
   const { t } = useLanguage();
+  const { confirm } = useFeedback();
   const navigate  = useNavigate();
 
   const [staff,   setStaff]   = useState([]);
@@ -86,7 +90,7 @@ export default function ManageStaff() {
       ]);
       setStaff(staffRes.data.data || []);
       setCourses(coursesRes.data || []);
-    } catch (e) {
+    } catch {
       setError('Failed to load staff data.');
     } finally {
       setLoading(false);
@@ -168,14 +172,14 @@ export default function ManageStaff() {
 
   // Semester reset: unlink all assistants from all doctors
   const handleSemesterReset = async () => {
-    if (!window.confirm('This will unlink ALL assistants from their doctors and clear their course assignments for the new semester. Continue?')) return;
+    if (!(await confirm(t('manageStaff.confirmReset'), { danger: true }))) return;
     setSemesterResetting(true);
     try {
       const res = await staffAPI.semesterReset();
-      notify(res.data.message || 'Semester reset complete!');
+      notify(res.data.message || t('manageStaff.resetDone'));
       fetchAll();
     } catch (e) {
-      notify(e.response?.data?.message || 'Reset failed.', true);
+      notify(e.response?.data?.message || t('manageStaff.resetFailed'), true);
     } finally {
       setSemesterResetting(false);
     }
@@ -184,10 +188,10 @@ export default function ManageStaff() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.firstName || !form.lastName || !form.email || !form.studentId) {
-      notify('Please fill in all required fields.', true); return;
+      notify(t('manageStaff.fillRequired'), true); return;
     }
     if (!editId && !form.password) {
-      notify('Password is required for new staff.', true); return;
+      notify(t('manageStaff.passwordRequired'), true); return;
     }
     setSaving(true);
     try {
@@ -211,15 +215,15 @@ export default function ManageStaff() {
 
       if (editId) {
         await staffAPI.update(editId, payload);
-        notify('Staff member updated!');
+        notify(t('manageStaff.updated'));
       } else {
         await staffAPI.create(payload);
-        notify('Staff member created!');
+        notify(t('manageStaff.created'));
       }
       setShowForm(false);
       fetchAll();
     } catch (e) {
-      notify(e.response?.data?.message || 'Failed to save.', true);
+      notify(e.response?.data?.message || t('manageStaff.saveFailed'), true);
     } finally {
       setSaving(false);
     }
@@ -229,11 +233,11 @@ export default function ManageStaff() {
     setSaving(true);
     try {
       await staffAPI.remove(id);
-      notify('Staff member deleted.');
+      notify(t('manageStaff.deleted'));
       setConfirmDelete(null);
       fetchAll();
     } catch (e) {
-      notify(e.response?.data?.message || 'Failed to delete.', true);
+      notify(e.response?.data?.message || t('manageStaff.deleteFailed'), true);
     } finally {
       setSaving(false);
     }
@@ -250,11 +254,33 @@ export default function ManageStaff() {
   // ── Role counts ──────────────────────────────────────────────────────────
   const counts = staff.reduce((acc, s) => { acc[s.role] = (acc[s.role] || 0) + 1; return acc; }, {});
 
+  const roleLabel = (role) => ROLE_CONFIG[role]?.labelKey ? t(ROLE_CONFIG[role].labelKey) : role;
+
+  const ROLE_CONFIG = {
+    superadmin: { labelKey: 'common.superadmin', icon: <Icon name="staff" size={16} />,     color: '#f59e0b', desc: t('manageStaff.roleDescSuper') },
+    doctor:     { labelKey: 'common.doctor',     icon: <Icon name="doctor" size={16} />,    color: '#6366f1', desc: t('manageStaff.roleDescDoctor') },
+    assistant:  { labelKey: 'common.assistant',  icon: <Icon name="assistant" size={16} />, color: '#22c55e', desc: t('manageStaff.roleDescAssistant') },
+  };
+
+  const localizedPerms = PERMISSION_CONFIG.map((p) => {
+    const map = {
+      canManageGrades: ['manageStaff.pManageGrades', 'manageStaff.pManageGradesDesc'],
+      canUploadMaterials: ['manageStaff.pUploadMat', 'manageStaff.pUploadMatDesc'],
+      canViewStudents: ['manageStaff.pViewStudents', 'manageStaff.pViewStudentsDesc'],
+      canViewAllStudents: ['manageStaff.pViewAllStudents', 'manageStaff.pViewAllStudentsDesc'],
+      canEditCourse: ['manageStaff.pEditCourse', 'manageStaff.pEditCourseDesc'],
+      canMarkCourseStatus: ['manageStaff.pMarkStatus', 'manageStaff.pMarkStatusDesc'],
+      canResetPasswords: ['manageStaff.pResetPw', 'manageStaff.pResetPwDesc'],
+      canManageStudentEnrollment: ['manageStaff.pManageEnroll', 'manageStaff.pManageEnrollDesc'],
+    }[p.key];
+    return { ...p, label: map ? t(map[0]) : p.label, desc: map ? t(map[1]) : p.desc };
+  });
+
   if (loading) {
     return (
       <div className="ms-loading">
         <div className="ms-spinner" />
-        <p>Loading staff…</p>
+        <p>{t('common.loading')}</p>
       </div>
     );
   }
@@ -265,14 +291,14 @@ export default function ManageStaff() {
       {/* ── Header ── */}
       <div className="ms-header">
         <div>
-          <h1>Manage Staff</h1>
-          <p className="ms-subtitle">Control who has access and what they can do</p>
+          <h1>{t('manageStaff.title')}</h1>
+          <p className="ms-subtitle">{t('manageStaff.subtitle')}</p>
         </div>
         <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
           <button className="ms-btn-semester-reset" onClick={handleSemesterReset} disabled={semesterResetting}>
-            {semesterResetting ? '⏳ Resetting…' : '🔄 New Semester Reset'}
+            {semesterResetting ? t('manageStaff.resetting') : t('manageStaff.semesterReset')}
           </button>
-          <button className="ms-btn-primary" onClick={openCreate}>+ Add Staff Member</button>
+          <button className="ms-btn-primary" onClick={openCreate}>{t('manageStaff.addStaff')}</button>
         </div>
       </div>
 
@@ -288,7 +314,7 @@ export default function ManageStaff() {
             <span className="ms-role-icon">{cfg.icon}</span>
             <div>
               <p className="ms-role-count">{counts[role] || 0}</p>
-              <p className="ms-role-name">{cfg.label}</p>
+              <p className="ms-role-name">{t(cfg.labelKey)}</p>
             </div>
             <p className="ms-role-desc">{cfg.desc}</p>
           </div>
@@ -298,10 +324,10 @@ export default function ManageStaff() {
       {/* ── Filters ── */}
       <div className="ms-filters">
         <div className="ms-search-wrap">
-          <span className="ms-search-icon">🔍</span>
+          <span className="ms-search-icon"><Icon name="search" size={15} /></span>
           <input
             className="ms-search"
-            placeholder="Search by name, email, or ID…"
+            placeholder={t('manageStaff.searchPlaceholder')}
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
@@ -315,7 +341,7 @@ export default function ManageStaff() {
               style={filterRole === r && r !== 'all' ? { background: roleColor(r) + '22', color: roleColor(r), borderColor: roleColor(r) + '55' } : {}}
               onClick={() => setFilterRole(r)}
             >
-              {r === 'all' ? 'All' : ROLE_CONFIG[r]?.label}
+              {r === 'all' ? t('manageStaff.allRoles') : t(ROLE_CONFIG[r]?.labelKey)}
             </button>
           ))}
         </div>
@@ -324,20 +350,20 @@ export default function ManageStaff() {
       {/* ── Table ── */}
       {filtered.length === 0 ? (
         <div className="ms-empty">
-          <span>👤</span>
-          <p>No staff members found.</p>
-          {!search && <button className="ms-btn-primary" onClick={openCreate}>Add First Staff Member</button>}
+          <span><Icon name="students" size={28} /></span>
+          <p>{t('manageStaff.noStaff')}</p>
+          {!search && <button className="ms-btn-primary" onClick={openCreate}>{t('manageStaff.addFirstStaff')}</button>}
         </div>
       ) : (
         <div className="ms-table-wrap">
           <table className="ms-table">
             <thead>
               <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>ID / Email</th>
-                <th>Assigned Courses</th>
-                <th>Actions</th>
+                <th>{t('manageStaff.colName')}</th>
+                <th>{t('manageStaff.colRole')}</th>
+                <th>{t('manageStaff.colIdEmail')}</th>
+                <th>{t('manageStaff.colAssigned')}</th>
+                <th>{t('manageStaff.colActions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -350,7 +376,7 @@ export default function ManageStaff() {
                       </div>
                       <div>
                         <p className="ms-name">{s.firstName} {s.lastName}</p>
-                        {s._id === user?._id && <span className="ms-you-tag">You</span>}
+                        {s._id === user?._id && <span className="ms-you-tag">{t('manageStaff.youTag')}</span>}
                       </div>
                     </div>
                   </td>
@@ -365,7 +391,7 @@ export default function ManageStaff() {
                   </td>
                   <td>
                     {isSuperAdmin(s) ? (
-                      <span className="ms-no-courses">All courses</span>
+                      <span className="ms-no-courses">{t('manageStaff.allCourses')}</span>
                     ) : s.role === 'assistant' ? (
                       <div>
                         {/* Show linked doctors */}
@@ -373,11 +399,11 @@ export default function ManageStaff() {
                           <div className="ms-courses-list" style={{ marginBottom: 4 }}>
                             {(s.linkedDoctors || []).slice(0, 2).map(d => (
                               <span key={d._id || d} className="ms-course-chip" style={{ background: '#6366f115', color: '#6366f1', borderColor: '#6366f130' }}>
-                                🎓 {d.firstName || 'Dr.'} {d.lastName || ''}
+                                <Icon name="doctor" size={13} /> {d.firstName || ''} {d.lastName || ''}
                               </span>
                             ))}
                             {(s.linkedDoctors || []).length > 2 && (
-                              <span className="ms-course-chip ms-course-chip--more">+{s.linkedDoctors.length - 2} doctors</span>
+                              <span className="ms-course-chip ms-course-chip--more">+{s.linkedDoctors.length - 2}</span>
                             )}
                           </div>
                         )}
@@ -386,30 +412,30 @@ export default function ManageStaff() {
                           <div className="ms-courses-list">
                             {(s.extraCourses || []).slice(0, 2).map(c => (
                               <span key={c._id || c} className="ms-course-chip">
-                                {c.courseCode || 'Course'}
+                                {c.courseCode || t('common.course')}
                               </span>
                             ))}
                             {(s.extraCourses || []).length > 2 && (
-                              <span className="ms-course-chip ms-course-chip--more">+{s.extraCourses.length - 2} extra</span>
+                              <span className="ms-course-chip ms-course-chip--more">+{s.extraCourses.length - 2}</span>
                             )}
                           </div>
                         )}
                         {/* Effective total */}
                         <span style={{ fontSize: 11, color: '#94a3b8', marginTop: 3, display: 'block' }}>
-                          ✅ {(s.assignedCourses || []).length} effective courses
+                          {t('manageStaff.effectiveCourses', { count: (s.assignedCourses || []).length })}
                         </span>
                         {(s.linkedDoctors || []).length === 0 && (s.extraCourses || []).length === 0 && (
-                          <span className="ms-no-courses">— none assigned —</span>
+                          <span className="ms-no-courses">{t('manageStaff.noneAssigned')}</span>
                         )}
                       </div>
                     ) : (
                       (s.assignedCourses || []).length === 0 ? (
-                        <span className="ms-no-courses">— none —</span>
+                        <span className="ms-no-courses">{t('manageStaff.noneShort')}</span>
                       ) : (
                         <div className="ms-courses-list">
                           {(s.assignedCourses || []).slice(0, 3).map(c => (
                             <span key={c._id || c} className="ms-course-chip">
-                              {c.courseCode || 'Course'}
+                              {c.courseCode || t('common.course')}
                             </span>
                           ))}
                           {(s.assignedCourses || []).length > 3 && (
@@ -423,20 +449,20 @@ export default function ManageStaff() {
                     {/* Permissions summary */}
                     {s.role !== 'superadmin' && s.permissions && (
                       <div className="ms-perm-chips">
-                        {PERMISSION_CONFIG.filter(p => s.permissions[p.key] === false).map(p => (
+                        {localizedPerms.filter(p => s.permissions[p.key] === false).map(p => (
                           <span key={p.key} className="ms-perm-chip off" title={p.label}>
                             {p.icon} {p.label}
                           </span>
                         ))}
-                        {PERMISSION_CONFIG.every(p => s.permissions[p.key] !== false) && (
-                          <span className="ms-perm-chip all-on">✓ All permissions on</span>
+                        {localizedPerms.every(p => s.permissions[p.key] !== false) && (
+                          <span className="ms-perm-chip all-on">{t('manageStaff.allPermsOn')}</span>
                         )}
                       </div>
                     )}
                   </td>
                   <td>
                     <div className="ms-actions">
-                      <button className="ms-btn-edit" onClick={() => openEdit(s)}>✏️ Edit</button>
+                      <button className="ms-btn-edit" onClick={() => openEdit(s)}>✏️ {t('common.edit')}</button>
                       {s._id !== user?._id && (
                         <button className="ms-btn-delete" onClick={() => setConfirmDelete(s._id)}>🗑️</button>
                       )}
@@ -453,12 +479,12 @@ export default function ManageStaff() {
       {confirmDelete && (
         <div className="ms-overlay" onClick={() => setConfirmDelete(null)}>
           <div className="ms-confirm" onClick={e => e.stopPropagation()}>
-            <h3>Delete Staff Member?</h3>
-            <p>This action cannot be undone.</p>
+            <h3>{t('manageStaff.deleteTitle')}</h3>
+            <p>{t('manageStaff.deleteDesc')}</p>
             <div className="ms-confirm-btns">
-              <button className="ms-btn-cancel" onClick={() => setConfirmDelete(null)}>Cancel</button>
+              <button className="ms-btn-cancel" onClick={() => setConfirmDelete(null)}>{t('common.cancel')}</button>
               <button className="ms-btn-delete-confirm" disabled={saving} onClick={() => handleDelete(confirmDelete)}>
-                {saving ? 'Deleting…' : 'Delete'}
+                {saving ? t('manageStaff.deleting') : t('common.delete')}
               </button>
             </div>
           </div>
@@ -470,7 +496,7 @@ export default function ManageStaff() {
         <div className="ms-overlay" onClick={e => { if (e.target.classList.contains('ms-overlay')) setShowForm(false); }}>
           <div className="ms-modal">
             <div className="ms-modal-header">
-              <h2>{editId ? 'Edit Staff Member' : 'New Staff Member'}</h2>
+              <h2>{editId ? t('manageStaff.editModalTitle') : t('manageStaff.newModalTitle')}</h2>
               <button className="ms-modal-close" onClick={() => setShowForm(false)}>✕</button>
             </div>
 
@@ -478,7 +504,7 @@ export default function ManageStaff() {
 
               {/* Role selector */}
               <div className="ms-field">
-                <label>Role *</label>
+                <label>{t('common.role')} *</label>
                 <div className="ms-role-selector">
                   {Object.entries(ROLE_CONFIG).map(([role, cfg]) => (
                     <button
@@ -489,7 +515,7 @@ export default function ManageStaff() {
                       onClick={() => setForm(f => ({ ...f, role }))}
                     >
                       <span className="ms-role-opt-icon">{cfg.icon}</span>
-                      <span className="ms-role-opt-label">{cfg.label}</span>
+                      <span className="ms-role-opt-label">{t(cfg.labelKey)}</span>
                       <span className="ms-role-opt-desc">{cfg.desc}</span>
                     </button>
                   ))}
@@ -499,13 +525,13 @@ export default function ManageStaff() {
               {/* Name row */}
               <div className="ms-field-row">
                 <div className="ms-field">
-                  <label>First Name *</label>
-                  <input type="text" placeholder="First name" value={form.firstName}
+                  <label>{t('manageStaff.firstName')}</label>
+                  <input type="text" placeholder={t('profile.firstName')} value={form.firstName}
                     onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required />
                 </div>
                 <div className="ms-field">
-                  <label>Last Name *</label>
-                  <input type="text" placeholder="Last name" value={form.lastName}
+                  <label>{t('manageStaff.lastName')}</label>
+                  <input type="text" placeholder={t('profile.lastName')} value={form.lastName}
                     onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required />
                 </div>
               </div>
@@ -513,31 +539,31 @@ export default function ManageStaff() {
               {/* Email + ID */}
               <div className="ms-field-row">
                 <div className="ms-field">
-                  <label>Email *</label>
+                  <label>{t('manageStaff.email')}</label>
                   <input type="email" placeholder="staff@hnu.edu" value={form.email}
                     onChange={e => setForm(f => ({ ...f, email: e.target.value }))} required />
                 </div>
                 <div className="ms-field">
-                  <label>Staff ID *</label>
-                  <input type="text" placeholder="e.g. DR-001" value={form.studentId}
+                  <label>{t('manageStaff.staffId')}</label>
+                  <input type="text" placeholder="DR-001" value={form.studentId}
                     onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))} required />
                 </div>
               </div>
 
               {/* Password */}
               <div className="ms-field">
-                <label>{editId ? 'New Password (leave blank to keep)' : 'Password *'}</label>
+                <label>{editId ? t('manageStaff.newPasswordOptional') : t('manageStaff.passwordRequired')}</label>
                 <div className="ms-pass-wrap">
                   <input
                     type={showPass ? 'text' : 'password'}
-                    placeholder={editId ? 'Leave blank to keep current password' : 'Min 6 characters'}
+                    placeholder={editId ? t('manageStaff.newPasswordPlaceholder') : t('manageStaff.passwordMinPlaceholder')}
                     value={form.password}
                     onChange={e => setForm(f => ({ ...f, password: e.target.value }))}
                     required={!editId}
                     minLength={editId ? 0 : 6}
                   />
                   <button type="button" className="ms-pass-toggle" onClick={() => setShowPass(p => !p)}>
-                    {showPass ? '🙈' : '👁️'}
+                    {showPass ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -547,13 +573,13 @@ export default function ManageStaff() {
                 <div className="ms-field">
                   <label>
                     {form.role === 'assistant'
-                      ? `Extra Courses (${form.extraCourses.length} additional — on top of linked doctors)`
-                      : `Assigned Courses (${form.assignedCourses.length} selected)`}
+                      ? t('manageStaff.extraCoursesLabel', { count: form.extraCourses.length })
+                      : t('manageStaff.assignedCoursesLabel', { count: form.assignedCourses.length })}
                   </label>
                   <p className="ms-field-hint">
                     {form.role === 'doctor'
-                      ? 'Doctor can manage grades, materials and update these courses.'
-                      : 'Assistant can view, upload materials and manage grades for these courses.'}
+                      ? t('manageStaff.doctorHint')
+                      : t('manageStaff.assistantHint')}
                   </p>
 
                   {/* ── Doctor live-link section (assistants only) ── */}
@@ -563,10 +589,10 @@ export default function ManageStaff() {
                     return (
                       <div className="ms-doctor-inherit">
                         <div className="ms-doctor-inherit-header">
-                          <span className="ms-doctor-inherit-icon">🔗</span>
+                          <span className="ms-doctor-inherit-icon"><Icon name="link" size={15} /></span>
                           <div>
-                            <span className="ms-doctor-inherit-title">Link to Doctor(s)</span>
-                            <span className="ms-doctor-inherit-hint"> — assistant stays live-linked all semester; any change to a doctor's courses instantly applies</span>
+                            <span className="ms-doctor-inherit-title">{t('manageStaff.linkDoctorsTitle')}</span>
+                            <span className="ms-doctor-inherit-hint">{t('manageStaff.linkDoctorsHint')}</span>
                           </div>
                         </div>
                         <div className="ms-doctor-list">
@@ -583,17 +609,17 @@ export default function ManageStaff() {
                               >
                                 <span className="ms-doctor-avatar">{doc.firstName?.[0]}{doc.lastName?.[0]}</span>
                                 <span className="ms-doctor-info">
-                                  <span className="ms-doctor-name">Dr. {doc.firstName} {doc.lastName}</span>
-                                  <span className="ms-doctor-courses">{docCourseCount} course{docCourseCount !== 1 ? 's' : ''}</span>
+                                  <span className="ms-doctor-name">{doc.firstName} {doc.lastName}</span>
+                                  <span className="ms-doctor-courses">{docCourseCount} {t('common.courses')}</span>
                                 </span>
-                                {isSel && <span className="ms-doctor-check">🔗</span>}
+                                {isSel && <span className="ms-doctor-check"><Icon name="link" size={14} /></span>}
                               </button>
                             );
                           })}
                         </div>
                         {selectedDoctors.length > 0 && (
                           <p className="ms-doctor-note">
-                            🔗 Linked to {selectedDoctors.length} doctor(s). The assistant will automatically see all course changes made to those doctors throughout the semester. Use the grid below to add <strong>extra</strong> courses.
+                            {t('manageStaff.linkedNote', { count: selectedDoctors.length })}
                           </p>
                         )}
                       </div>
@@ -609,7 +635,7 @@ export default function ManageStaff() {
                         className={`ms-year-tab ${courseYearFilter === y ? 'active' : ''}`}
                         onClick={() => setCourseYearFilter(y)}
                       >
-                        {y === 'all' ? 'All Years' : `Year ${y}`}
+                        {y === 'all' ? t('viewStudents.allYears') : t('common.yearN', { n: y })}
                         <span className="ms-year-count">
                           {y === 'all'
                             ? courses.length
@@ -621,7 +647,7 @@ export default function ManageStaff() {
 
                   <div className="ms-courses-grid">
                     {courses.length === 0 ? (
-                      <p className="ms-no-courses">No courses available. Create courses first.</p>
+                      <p className="ms-no-courses">{t('manageStaff.noCoursesAvail')}</p>
                     ) : (
                       courses
                         .filter(c => courseYearFilter === 'all' || String(getAcademicYear(c.year)) === courseYearFilter)
@@ -641,8 +667,8 @@ export default function ManageStaff() {
                               <span className="ms-ct-code">{c.courseCode}</span>
                               <span className="ms-ct-name">{c.courseName}</span>
                               <span className="ms-ct-meta">
-                                <span className="ms-ct-year">Yr {academicYr}</span>
-                                <span className="ms-ct-credits">{c.credits} cr</span>
+                                <span className="ms-ct-year">Y{academicYr}</span>
+                                <span className="ms-ct-credits">{c.credits} {t('adminDash.creditsShort')}</span>
                               </span>
                               {sel && <span className="ms-ct-check">✓</span>}
                             </button>
@@ -655,17 +681,17 @@ export default function ManageStaff() {
 
               {form.role === 'superadmin' && (
                 <div className="ms-superadmin-note">
-                  👑 Super Admin has full access to all courses, students, grades, materials, staff, and settings. No course assignment needed.
+                  {t('manageStaff.superadminNote')}
                 </div>
               )}
 
               {/* ── Permissions panel (doctor / assistant only) ── */}
               {form.role !== 'superadmin' && (
                 <div className="ms-field">
-                  <label>Feature Permissions</label>
-                  <p className="ms-field-hint">Control exactly what this staff member can do. Create and delete courses are always superadmin-only.</p>
+                  <label>{t('manageStaff.featurePermissions')}</label>
+                  <p className="ms-field-hint">{t('manageStaff.permissionsHint')}</p>
                   <div className="ms-permissions-grid">
-                    {PERMISSION_CONFIG.map(p => {
+                    {localizedPerms.map(p => {
                       const enabled = form.permissions[p.key] !== false ? true : false;
                       return (
                         <button
@@ -683,7 +709,7 @@ export default function ManageStaff() {
                             <span className="ms-perm-desc">{p.desc}</span>
                           </div>
                           <span className={`ms-perm-status ${enabled ? 'on' : 'off'}`}>
-                            {enabled ? '✓ On' : '✗ Off'}
+                            {enabled ? t('manageStaff.permOn') : t('manageStaff.permOff')}
                           </span>
                         </button>
                       );
@@ -692,27 +718,27 @@ export default function ManageStaff() {
                     <div className="ms-perm-toggle locked">
                       <span className="ms-perm-icon">➕</span>
                       <div className="ms-perm-info">
-                        <span className="ms-perm-label">Create Course</span>
-                        <span className="ms-perm-desc">Create new courses in the system</span>
+                        <span className="ms-perm-label">{t('manageStaff.createCoursePerm')}</span>
+                        <span className="ms-perm-desc">{t('manageStaff.createCoursePermDesc')}</span>
                       </div>
-                      <span className="ms-perm-status locked">🔒 Superadmin only</span>
+                      <span className="ms-perm-status locked">{t('manageStaff.permLocked')}</span>
                     </div>
                     <div className="ms-perm-toggle locked">
                       <span className="ms-perm-icon">🗑️</span>
                       <div className="ms-perm-info">
-                        <span className="ms-perm-label">Delete Course</span>
-                        <span className="ms-perm-desc">Permanently remove a course</span>
+                        <span className="ms-perm-label">{t('manageStaff.deleteCoursePerm')}</span>
+                        <span className="ms-perm-desc">{t('manageStaff.deleteCoursePermDesc')}</span>
                       </div>
-                      <span className="ms-perm-status locked">🔒 Superadmin only</span>
+                      <span className="ms-perm-status locked">{t('manageStaff.permLocked')}</span>
                     </div>
                   </div>
                 </div>
               )}
 
               <div className="ms-form-footer">
-                <button type="button" className="ms-btn-cancel" onClick={() => setShowForm(false)}>Cancel</button>
+                <button type="button" className="ms-btn-cancel" onClick={() => setShowForm(false)}>{t('common.cancel')}</button>
                 <button type="submit" className="ms-btn-primary" disabled={saving}>
-                  {saving ? 'Saving…' : editId ? 'Update Staff Member' : 'Create Staff Member'}
+                  {saving ? t('registration.saving') : editId ? t('manageStaff.updateBtn') : t('manageStaff.createBtn')}
                 </button>
               </div>
             </form>

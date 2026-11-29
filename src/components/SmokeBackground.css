@@ -1,0 +1,215 @@
+/* GPU-composited monochrome volumetric smoke canvas */
+.smoke-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--bg-body, #ffffff);
+  transition: background-color 0.35s ease;
+}
+
+.smoke-plume {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(74px);
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+}
+
+.smoke-plume--1 {
+  width: 62vmax;
+  height: 62vmax;
+  top: -20vmax;
+  left: -14vmax;
+  background: radial-gradient(
+    circle at 38% 38%,
+    rgba(0, 0, 0, 0.085) 0%,
+    rgba(82, 82, 91, 0.045) 45%,
+    transparent 72%
+  );
+  animation: smokeDriftOne 26s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+.smoke-plume--2 {
+  width: 56vmax;
+  height: 56vmax;
+  top: 18vh;
+  right: -18vmax;
+  background: radial-gradient(
+    circle at 60% 42%,
+    rgba(24, 24, 27, 0.075) 0%,
+    rgba(113, 113, 122, 0.04) 48%,
+    transparent 74%
+  );
+  animation: smokeDriftTwo 32s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+.smoke-plume--3 {
+  width: 50vmax;
+  height: 50vmax;
+  bottom: -18vmax;
+  left: 22vw;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(39, 39, 42, 0.065) 0%,
+    rgba(161, 161, 170, 0.035) 50%,
+    transparent 75%
+  );
+  animation: smokeDriftThree 36s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+
+.smoke-plume--4 {
+  width: 42vmax;
+  height: 42vmax;
+  top: 42vh;
+  left: -10vmax;
+  background: radial-gradient(
+    circle at 45% 55%,
+    rgba(0, 0, 0, 0.05) 0%,
+    rgba(113, 113, 122, 0.025) 55%,
+    transparent 76%
+  );
+  animation: smokeDriftTwo 40s ease-in-out infinite alternate-reverse;
+}
+
+.smoke-veil {
+  position: absolute;
+  inset: -15%;
+  background: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    rgba(0, 0, 0, 0.045) 0%,
+    transparent 65%
+  );
+  animation: smokeVeilBreath 18s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Dark mode — pure black void with ash & silver mist */
+html.dark-mode .smoke-canvas,
+body.dark-mode .smoke-canvas {
+  background: #000000;
+}
+
+html.dark-mode .smoke-plume--1,
+body.dark-mode .smoke-plume--1 {
+  background: radial-gradient(
+    circle at 38% 38%,
+    rgba(255, 255, 255, 0.09) 0%,
+    rgba(161, 161, 170, 0.045) 45%,
+    transparent 72%
+  );
+}
+
+html.dark-mode .smoke-plume--2,
+body.dark-mode .smoke-plume--2 {
+  background: radial-gradient(
+    circle at 60% 42%,
+    rgba(228, 228, 231, 0.075) 0%,
+    rgba(113, 113, 122, 0.035) 48%,
+    transparent 74%
+  );
+}
+
+html.dark-mode .smoke-plume--3,
+body.dark-mode .smoke-plume--3 {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(212, 212, 216, 0.065) 0%,
+    rgba(82, 82, 91, 0.03) 50%,
+    transparent 75%
+  );
+}
+
+html.dark-mode .smoke-plume--4,
+body.dark-mode .smoke-plume--4 {
+  background: radial-gradient(
+    circle at 45% 55%,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(113, 113, 122, 0.02) 55%,
+    transparent 76%
+  );
+}
+
+html.dark-mode .smoke-veil,
+body.dark-mode .smoke-veil {
+  background: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    rgba(255, 255, 255, 0.055) 0%,
+    transparent 65%
+  );
+}
+
+@keyframes smokeDriftOne {
+  0% {
+    transform: translate3d(-4%, -3%, 0) scale(1) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate3d(8%, 5%, 0) scale(1.12) rotate(12deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(3%, 10%, 0) scale(0.98) rotate(22deg);
+    opacity: 0.78;
+  }
+}
+
+@keyframes smokeDriftTwo {
+  0% {
+    transform: translate3d(4%, -4%, 0) scale(1.04) rotate(0deg);
+    opacity: 0.68;
+  }
+  50% {
+    transform: translate3d(-9%, 6%, 0) scale(1.14) rotate(-14deg);
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-3%, -8%, 0) scale(0.96) rotate(-24deg);
+    opacity: 0.72;
+  }
+}
+
+@keyframes smokeDriftThree {
+  0% {
+    transform: translate3d(-5%, 4%, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(7%, -7%, 0) scale(1.15);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(10%, 2%, 0) scale(1.02);
+    opacity: 0.7;
+  }
+}
+
+@keyframes smokeVeilBreath {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(0, 3%, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .smoke-plume {
+    filter: none;
+    opacity: 0.75;
+  }
+  .smoke-plume--3,
+  .smoke-plume--4 {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .smoke-plume,
+  .smoke-veil {
+    animation: none !important;
+  }
+}

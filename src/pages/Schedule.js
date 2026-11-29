@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { scheduleAPI } from '../services/api';
 import { useLanguage } from '../context/LanguageContext';
+import { useFeedback } from '../context/FeedbackContext';
 import './Schedule.css';
 
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const TYPE_STYLE = {
-  lecture: { bg: '#6366f115', border: '#6366f140', color: '#6366f1', labelKey: 'schedule.lecture', icon: '🎓' },
-  section: { bg: '#22c55e15', border: '#22c55e40', color: '#22c55e', labelKey: 'schedule.section', icon: '📋' },
-  lab:     { bg: '#f59e0b15', border: '#f59e0b40', color: '#f59e0b', labelKey: 'schedule.section', icon: '🔬' },
+  lecture: { bg: 'var(--bg-tertiary)', border: 'var(--border-strong)', color: 'var(--text-primary)', labelKey: 'schedule.lecture', icon: '🎓' },
+  section: { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '📋' },
+  lab:     { bg: 'var(--bg-tertiary)', border: 'var(--border-color)', color: 'var(--text-secondary)', labelKey: 'schedule.section', icon: '🔬' },
 };
 const DAY_KEYS = { Sunday:'sunday', Monday:'monday', Tuesday:'tuesday', Wednesday:'wednesday', Thursday:'thursday', Friday:'friday', Saturday:'saturday' };
 
@@ -48,7 +49,7 @@ export const exportSchedulePDF = async ({ slots, title, subtitle, fileName }) =>
   let y = 34;
 
   // Group by day and render a table per day
-  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Saturday'];
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
   const byDay = {};
   days.forEach(d => { byDay[d] = []; });
   (slots || []).forEach(s => { if (byDay[s.day] !== undefined) byDay[s.day].push(s); });
@@ -114,25 +115,24 @@ export const exportSchedulePDF = async ({ slots, title, subtitle, fileName }) =>
 
 // ── Shared: export schedule as Excel ────────────────────────────────────────
 export const exportScheduleExcel = async ({ slots, title, subtitle, fileName }) => {
-  const XLSX = await import('xlsx');
-  const wb   = XLSX.utils.book_new();
-  const now  = new Date().toLocaleString('en-US', { dateStyle:'long', timeStyle:'short' });
-  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Saturday'];
+  const { downloadStyledExcel } = await import('../utils/excelExport');
+  const isRTL = typeof document !== 'undefined' && document.documentElement?.dir === 'rtl';
+  const now  = new Date().toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' });
+  const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-  // All slots — flat sheet
   const allRows = [
     [title || 'HNU Schedule'],
     [`${subtitle || ''}  Generated: ${now}`],
     [],
-    ['Day','Time','Course Code','Course Name','Type','Group','Section','Venue','Staff','Staff Role'],
-    ...(slots||[])
-      .sort((a,b) => days.indexOf(a.day)-days.indexOf(b.day) || (a.startTime||'').localeCompare(b.startTime||''))
+    ['Day', 'Time', 'Course Code', 'Course Name', 'Type', 'Group', 'Section', 'Venue', 'Staff', 'Staff Role'],
+    ...(slots || [])
+      .sort((a, b) => days.indexOf(a.day) - days.indexOf(b.day) || (a.startTime || '').localeCompare(b.startTime || ''))
       .map(s => [
         s.day,
         `${fmt(s.startTime)} – ${fmt(s.endTime)}`,
         s.courseCode || '—',
         s.courseName || '—',
-        s.type ? s.type.charAt(0).toUpperCase()+s.type.slice(1) : '—',
+        s.type ? s.type.charAt(0).toUpperCase() + s.type.slice(1) : '—',
         s.group ? `Group ${s.group}` : '—',
         s.section ? `Section ${s.section}` : '—',
         s.venue || s.room || '—',
@@ -140,35 +140,49 @@ export const exportScheduleExcel = async ({ slots, title, subtitle, fileName }) 
         s.staffRole || '—',
       ]),
   ];
-  const wsAll = XLSX.utils.aoa_to_sheet(allRows);
-  wsAll['!cols'] = [{ wch:12 },{ wch:18 },{ wch:12 },{ wch:30 },{ wch:10 },{ wch:9 },{ wch:10 },{ wch:18 },{ wch:22 },{ wch:12 }];
-  XLSX.utils.book_append_sheet(wb, wsAll, 'Full Schedule');
 
-  // Per-day sheets
+  const sheets = [
+    {
+      name: 'Full Schedule',
+      rows: allRows,
+      bannerRowIndex: 0,
+      headerRowIndex: 3,
+      colWidths: [12, 18, 12, 30, 10, 9, 10, 18, 22, 12],
+    },
+  ];
+
   days.forEach(day => {
-    const daySlots = (slots||[]).filter(s => s.day === day).sort((a,b) => (a.startTime||'').localeCompare(b.startTime||''));
+    const daySlots = (slots || []).filter(s => s.day === day).sort((a, b) => (a.startTime || '').localeCompare(b.startTime || ''));
     if (!daySlots.length) return;
     const rows = [
-      ['Time','Course Code','Course Name','Type','Group','Section','Venue','Staff'],
+      ['Time', 'Course Code', 'Course Name', 'Type', 'Group', 'Section', 'Venue', 'Staff'],
       ...daySlots.map(s => [
         `${fmt(s.startTime)} – ${fmt(s.endTime)}`,
-        s.courseCode||'—', s.courseName||'—',
-        s.type ? s.type.charAt(0).toUpperCase()+s.type.slice(1) : '—',
+        s.courseCode || '—', s.courseName || '—',
+        s.type ? s.type.charAt(0).toUpperCase() + s.type.slice(1) : '—',
         s.group ? `Group ${s.group}` : '—',
         s.section ? `Section ${s.section}` : '—',
-        s.venue||s.room||'—', s.staffName||'—',
+        s.venue || s.room || '—', s.staffName || '—',
       ]),
     ];
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch:18 },{ wch:12 },{ wch:30 },{ wch:10 },{ wch:9 },{ wch:10 },{ wch:18 },{ wch:22 }];
-    XLSX.utils.book_append_sheet(wb, ws, day.slice(0,31));
+    sheets.push({
+      name: day.slice(0, 31),
+      rows,
+      headerRowIndex: 0,
+      colWidths: [18, 12, 30, 10, 9, 10, 18, 22],
+    });
   });
 
-  XLSX.writeFile(wb, fileName || `HNU_Schedule_${new Date().toISOString().slice(0,10)}.xlsx`);
+  await downloadStyledExcel({
+    fileName: fileName || `HNU_Schedule_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    sheets,
+    isRTL,
+  });
 };
 
 const Schedule = () => {
   const { t } = useLanguage();
+  const { toast } = useFeedback();
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading]   = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -183,9 +197,9 @@ const Schedule = () => {
       setSchedule(r.data);
     } catch (e) {
       if (e.response?.status === 404) setSchedule(null);
-      else setError(e.response?.data?.message || 'Failed to load schedule');
+      else setError(e.response?.data?.message || t('schedule.failedLoad'));
     } finally { setLoading(false); }
-  }, []);
+  }, [t]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -195,7 +209,7 @@ const Schedule = () => {
       const r = await scheduleAPI.generateMySchedule();
       setSchedule(r.data);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to generate schedule');
+      setError(e.response?.data?.message || t('schedule.failedGenerate'));
     } finally { setGenerating(false); }
   };
 
@@ -211,7 +225,7 @@ const Schedule = () => {
       };
       if (type === 'pdf') await exportSchedulePDF(opts);
       else                await exportScheduleExcel(opts);
-    } catch (e) { alert('Export failed: ' + e.message); }
+    } catch (e) { toast(t('schedule.exportFailed') + e.message, 'error'); }
     finally { setExporting(null); }
   };
 
@@ -233,15 +247,15 @@ const Schedule = () => {
           <h1>📅 {t('schedule.title')}</h1>
           <p>
             {schedule
-              ? `${schedule.semester} ${schedule.year} · ${slots.length} sessions · ${new Date(schedule.generatedAt).toLocaleDateString()}`
+              ? `${schedule.semester} ${schedule.year} · ${t('schedule.sessionsCount', { count: slots.length })} · ${new Date(schedule.generatedAt).toLocaleDateString()}`
               : t('schedule.noSchedule')}
           </p>
         </div>
         <div className="sched-header-actions">
           {schedule && (
             <div className="sched-view-toggle">
-              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>📆 {t('schedule.day')}</button>
-              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>📋 List</button>
+              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>📆 {t('schedule.weekView')}</button>
+              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>📋 {t('schedule.listView')}</button>
             </div>
           )}
           {schedule && slots.length > 0 && (
@@ -257,7 +271,7 @@ const Schedule = () => {
             </>
           )}
           <button className="sched-btn-generate" onClick={generate} disabled={generating}>
-            {generating ? `⏳ ${t('schedule.loading')}` : schedule ? `🔄 Regenerate` : `⚡ ${t('schedule.title')}`}
+            {generating ? `⏳ ${t('schedule.loading')}` : schedule ? `🔄 ${t('schedule.regenerate')}` : `⚡ ${t('schedule.generateBtn')}`}
           </button>
         </div>
       </div>
@@ -269,9 +283,9 @@ const Schedule = () => {
         <div className="sched-empty">
           <span>📅</span>
           <h3>{t('schedule.noSchedule')}</h3>
-          <p>Click <strong>Generate Schedule</strong> to automatically build your weekly timetable.</p>
+          <p>{t('schedule.emptyHint')}</p>
           <button className="sched-btn-generate" onClick={generate} disabled={generating}>
-            {generating ? `⏳ ${t('schedule.loading')}` : `⚡ Generate My Schedule`}
+            {generating ? `⏳ ${t('schedule.loading')}` : `⚡ ${t('schedule.generateBtn')}`}
           </button>
         </div>
       )}
@@ -289,7 +303,7 @@ const Schedule = () => {
             );
           })}
           <div className="sched-chip" style={{ background:'#94a3b815', border:'1px solid #94a3b830', color:'#94a3b8' }}>
-            📅 {activeDays.length} {activeDays.length === 1 ? t('schedule.day') : `${t('schedule.day')}s`}
+            📅 {activeDays.length} {activeDays.length === 1 ? t('schedule.day') : t('schedule.daysUnit')}
           </div>
         </div>
       )}
@@ -319,13 +333,13 @@ const Schedule = () => {
                       <div className="sched-slot-meta">
                         <span className="sched-type-badge" style={{ background:st.color+'20', color:st.color }}>
                           {st.icon} {t(st.labelKey)}
-                          {slot.group   ? ` · Group ${slot.group}`   : ''}
-                          {slot.type !== 'lecture' && slot.section ? ` · Section ${slot.section}` : ''}
+                          {slot.group   ? ` · ${t('common.groupN', { n: slot.group })}`   : ''}
+                          {slot.type !== 'lecture' && slot.section ? ` · ${t('common.sectionN', { n: slot.section })}` : ''}
                         </span>
                         {slot.venue && <span className="sched-room">📍 {slot.venue}</span>}
                         {!slot.venue && slot.room && <span className="sched-room">📍 {slot.room}</span>}
                         {slot.staffName && (
-                          <span className="sched-room" style={{color:'#6366f1'}}>
+                          <span className="sched-room">
                             {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}
                           </span>
                         )}
@@ -360,13 +374,13 @@ const Schedule = () => {
                       <div className="sched-list-badges">
                         <span className="sched-type-badge" style={{ background:st.color+'20', color:st.color }}>
                           {st.icon} {t(st.labelKey)}
-                          {slot.group   ? ` · Group ${slot.group}`   : ''}
-                          {slot.type !== 'lecture' && slot.section ? ` · Section ${slot.section}` : ''}
+                          {slot.group   ? ` · ${t('common.groupN', { n: slot.group })}`   : ''}
+                          {slot.type !== 'lecture' && slot.section ? ` · ${t('common.sectionN', { n: slot.section })}` : ''}
                         </span>
                         {slot.venue && <span className="sched-room">📍 {slot.venue}</span>}
                         {!slot.venue && slot.room && <span className="sched-room">📍 {slot.room}</span>}
                         {slot.staffName && (
-                          <span className="sched-room" style={{color:'#6366f1'}}>
+                          <span className="sched-room">
                             {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}
                           </span>
                         )}

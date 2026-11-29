@@ -1,25 +1,38 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth, isAnyAdmin, isSuperAdmin } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 
 const ADMIN_ROUTES    = ['/admin/'];
 const SUPERADMIN_ROUTES = [
   '/admin/staff',
   '/admin/registration',
   '/admin/create-course',
+  '/admin/import-pdf',
+  '/admin/schedule-config',
+  '/admin/audit-logs',
 ];
 
 // Routes that are ONLY for students — staff should be redirected to their own dashboard
-const STUDENT_ONLY_ROUTES = ['/dashboard', '/courses', '/grades'];
+const STUDENT_ONLY_ROUTES = [
+  '/dashboard',
+  '/grades',
+  '/assignments',
+  '/schedule',
+  '/materials',
+  '/profile',
+  '/quizzes',
+];
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
+  const { t } = useLanguage();
   const location = useLocation();
 
   if (loading) return (
     <div className="loading">
       <div className="loading-spinner" />
-      <p className="loading-text">Loading...</p>
+      <p className="loading-text">{t('common.loading')}</p>
     </div>
   );
 

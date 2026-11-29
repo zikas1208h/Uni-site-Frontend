@@ -1,0 +1,341 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   HNU Portal — iPhone Liquid Glass & Responsive Mobile Polish Layer
+   Preserves pure monochrome Light (#ffffff) & Dark (#000000) themes + RTL
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* Liquid Glass elevation on cards, auth containers, modals & dropdowns */
+.modern-card,
+.glass-card,
+.stat-card,
+.adash-kpi,
+.adash-card,
+.adash-qa,
+.adash-action-card,
+.login-box,
+.register-box,
+.nf-card,
+.export-controls-card,
+.export-preview-card,
+.export-type-card,
+.al-table-wrap,
+.al-empty,
+.vs-error-box,
+.report-modal,
+.modal-card {
+  background: var(--lg-bg);
+  backdrop-filter: var(--lg-blur);
+  -webkit-backdrop-filter: var(--lg-blur);
+  border-color: var(--lg-border-subtle);
+  box-shadow: var(--lg-specular), var(--shadow-md);
+}
+
+/* Force pure monochrome icon/text inheritance on link-wrapped tiles & prevent tap focus rings */
+.adash-kpi-link,
+.adash-kpi-link .adash-kpi-icon,
+.adash-qa,
+.adash-qa-icon,
+.adash-qa svg,
+.adash-action-card,
+.adash-action-card svg {
+  color: var(--text-primary);
+}
+
+.adash-qa--highlight,
+.adash-qa--highlight .adash-qa-icon,
+.adash-qa--highlight svg,
+.adash-action-card--highlight,
+.adash-action-card--highlight svg {
+  color: var(--btn-primary-color);
+}
+
+.btn-theme-toggle:focus:not(:focus-visible),
+.btn-tour-help:focus:not(:focus-visible),
+.nb-bell:focus:not(:focus-visible),
+.lang-switch-trigger:focus:not(:focus-visible),
+.bottom-tab:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+.lang-switch-menu {
+  background: var(--lg-bg-elevated);
+  backdrop-filter: var(--lg-blur-sheet);
+  -webkit-backdrop-filter: var(--lg-blur-sheet);
+  border-color: var(--lg-border);
+  box-shadow: var(--lg-specular), var(--lg-shadow);
+  animation: langDrop 0.3s var(--ease-ios-spring);
+}
+
+.vs-page-btn {
+  background: var(--lg-bg-pill);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: var(--lg-border-subtle);
+  box-shadow: var(--lg-specular);
+  transition: transform 0.24s var(--ease-ios-spring), background-color 0.18s ease, opacity 0.18s ease;
+}
+
+.vs-page-btn:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+/* Fallback if backdrop-filter is unsupported */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .modern-card,
+  .glass-card,
+  .stat-card,
+  .adash-kpi,
+  .adash-card,
+  .adash-action-card,
+  .login-box,
+  .register-box,
+  .nf-card,
+  .export-controls-card,
+  .export-preview-card,
+  .export-type-card,
+  .al-table-wrap,
+  .al-empty,
+  .vs-error-box,
+  .report-modal,
+  .modal-card,
+  .lang-switch-menu,
+  .bottom-tab-bar,
+  .mob-popup {
+    background: var(--surface-elevated);
+  }
+}
+
+/* Only apply hover lift on pointer devices */
+@media (hover: hover) {
+  .stat-card,
+  .adash-kpi,
+  .adash-qa,
+  .adash-action-card,
+  .course-card,
+  .assignment-card,
+  .material-card,
+  .export-type-card {
+    transition: transform 0.34s var(--ease-ios-spring), box-shadow 0.28s var(--ease-ios-fluid), border-color 0.2s ease, background-color 0.2s ease;
+  }
+}
+
+/* Tactile iOS spring press on touch devices */
+@media (hover: none) {
+  .stat-card:hover,
+  .modern-card:hover,
+  .adash-kpi:hover,
+  .adash-qa:hover,
+  .adash-action-card:hover,
+  .adash-btn:hover,
+  .export-type-card:hover,
+  .btn-modern:hover {
+    transform: none;
+  }
+
+  .stat-card:active,
+  .adash-kpi:active,
+  .adash-qa:active,
+  .adash-action-card:active,
+  .adash-btn:active,
+  .export-type-card:active,
+  .course-card:active,
+  .assignment-card:active,
+  .material-card:active,
+  .vm-course-header:active,
+  .btn-modern:active,
+  .btn-login:active {
+    transform: scale(0.975);
+    transition-duration: 0.12s;
+  }
+}
+
+/* Full mobile responsiveness across all student & staff views */
+@media (max-width: 768px) {
+  .dashboard,
+  .adash,
+  .al-page,
+  .ma-page,
+  .ms-page,
+  .export-page,
+  .courses-page,
+  .grades-page,
+  .assignments-page,
+  .schedule-page,
+  .materials-page,
+  .profile-page,
+  .help-page,
+  .admin-dashboard,
+  .view-students,
+  .view-materials,
+  .create-course,
+  .upload-material,
+  .manage-grades,
+  .grade-statistics,
+  .student-profile,
+  .import-pdf,
+  .schedule-config,
+  .registration-periods {
+    padding: 18px 14px 28px !important;
+  }
+
+  .dashboard-header h1,
+  .adash-header h1,
+  .al-header h1,
+  .export-header h1 {
+    font-size: 22px;
+  }
+
+  .adash-header {
+    padding: 20px 18px;
+    border-radius: 22px;
+    gap: 14px;
+  }
+
+  .adash-header-actions {
+    width: 100%;
+  }
+
+  .adash-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 10px 14px;
+  }
+
+  /* Compact 2-column KPI grid on phones */
+  .stats-grid,
+  .adash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .stat-card {
+    padding: 18px 12px;
+    border-radius: 20px;
+  }
+
+  .stat-value {
+    font-size: 32px;
+  }
+
+  .gpa-card,
+  .credit-eligibility-card {
+    grid-column: 1 / -1;
+  }
+
+  .gpa-card .stat-value {
+    font-size: 40px;
+  }
+
+  .adash-kpi {
+    padding: 14px 12px;
+    gap: 10px;
+    border-radius: 18px;
+  }
+
+  .adash-kpi-value {
+    font-size: 20px;
+  }
+
+  /* Auth floating controls avoid notch overlap */
+  .auth-floating-controls {
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+  }
+
+  body.rtl .auth-floating-controls {
+    right: auto;
+    left: 12px;
+  }
+
+  .login-container,
+  .register-container {
+    padding: calc(58px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .login-box,
+  .register-box {
+    padding: 30px 20px;
+    border-radius: 26px;
+  }
+
+  /* Momentum horizontal scrolling on wide data tables */
+  .al-table-wrap,
+  .ms-table-wrap,
+  .vs-table-wrap,
+  .rp-table-wrap,
+  .export-table-wrap,
+  .grades-table {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    border-radius: 18px;
+  }
+
+  /* Native iOS bottom-sheet morph for modals */
+  .report-overlay,
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .report-modal,
+  .modal-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 28px 28px 0 0 !important;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: iosSheetUp 0.36s var(--ease-ios-spring);
+  }
+
+  body.rtl .mob-item {
+    text-align: right;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard,
+  .adash,
+  .al-page,
+  .ma-page,
+  .ms-page,
+  .export-page,
+  .courses-page,
+  .grades-page,
+  .assignments-page,
+  .schedule-page,
+  .materials-page,
+  .profile-page,
+  .help-page,
+  .admin-dashboard,
+  .view-students,
+  .view-materials,
+  .create-course,
+  .upload-material,
+  .manage-grades,
+  .grade-statistics,
+  .student-profile,
+  .import-pdf,
+  .schedule-config,
+  .registration-periods {
+    padding: 14px 12px 24px !important;
+  }
+
+  .export-types-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes iosSheetUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}

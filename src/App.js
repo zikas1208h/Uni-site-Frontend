@@ -1,12 +1,6 @@
 /**
  * University Portal System - Main Application Component
- *
  * Copyright (c) 2026 Mazen Hossam. All Rights Reserved.
- * Licensed under the MIT License. See LICENSE file in the project root for full license information.
- *
- * @author Mazen Hossam <Zikas1208h@gmail.com>
- * @file Main React application component
- * @version 1.0.0
  */
 
 import React, { Suspense, lazy, useEffect, useState, useCallback } from 'react';
@@ -16,34 +10,43 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import PrivateRoute from './components/PrivateRoute';
 import Navbar from './components/Navbar';
+import SmokeBackground from './components/SmokeBackground';
 import Tour, { shouldAutoLaunchTour } from './components/Tour';
 import SetupCredentials from './components/SetupCredentials';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './services/queryClient';
+import { FeedbackProvider } from './context/FeedbackContext';
 import { Analytics } from '@vercel/analytics/react';
-// Lazy-load Analytics so it never blocks initial render
-const LazyAnalytics = lazy(() =>
-  new Promise(resolve => setTimeout(() => resolve(import('@vercel/analytics/react').then(m => ({ default: m.Analytics }))), 3000))
-);
 import './App.css';
+import './styles/monochrome-theme.css';
+import './styles/liquid-glass.css';
+import i18n from './i18n';
 
-// ── Error Boundary — prevents full blank screen on runtime errors ──────────
+// Error Boundary — prevents full blank screen on runtime errors
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false, error: null }; }
   static getDerivedStateFromError(error) { return { hasError: true, error }; }
   componentDidCatch(error, info) { console.error('ErrorBoundary caught:', error, info); }
   render() {
     if (this.state.hasError) return (
-      <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', minHeight:'60vh', gap:16, padding:24, textAlign:'center' }}>
-        <span style={{ fontSize:48 }}>⚠️</span>
-        <h2 style={{ fontSize:20, fontWeight:700 }}>Something went wrong</h2>
-        <p style={{ color:'#6b7280', fontSize:14 }}>{this.state.error?.message || 'An unexpected error occurred.'}</p>
-        <div style={{ display:'flex', gap:12 }}>
-          <button onClick={() => this.setState({ hasError: false, error: null })}
-            style={{ padding:'10px 24px', background:'#6366f1', color:'#fff', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:14 }}>
-            🔄 Try Again
+      <div className="error-boundary-box">
+        <span className="error-boundary-icon" aria-hidden="true">⚠️</span>
+        <h2 className="error-boundary-title">{i18n.t('common.somethingWentWrong')}</h2>
+        <p className="error-boundary-msg">{this.state.error?.message || i18n.t('adminDash.unknownError')}</p>
+        <div className="error-boundary-actions">
+          <button
+            type="button"
+            className="btn-modern btn-primary"
+            onClick={() => this.setState({ hasError: false, error: null })}
+          >
+            {i18n.t('common.tryAgain')}
           </button>
-          <button onClick={() => { this.setState({ hasError: false, error: null }); window.history.back(); }}
-            style={{ padding:'10px 24px', background:'#374151', color:'#fff', border:'none', borderRadius:10, fontWeight:700, cursor:'pointer', fontSize:14 }}>
-            ← Go Back
+          <button
+            type="button"
+            className="btn-modern btn-secondary"
+            onClick={() => { this.setState({ hasError: false, error: null }); window.history.back(); }}
+          >
+            {i18n.t('common.goBack')}
           </button>
         </div>
       </div>
@@ -52,50 +55,72 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// Wrap a route element in a per-page ErrorBoundary
 const Safe = ({ children }) => <ErrorBoundary>{children}</ErrorBoundary>;
 
-// ── Retry lazy load on chunk failure ──────────────────────
-const lazyWithRetry = (factory) => lazy(() => factory());
+const lazyWithRetry = (factory) =>
+  lazy(async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await factory();
+      } catch (err) {
+        if (attempt === 0) {
+          await new Promise((r) => setTimeout(r, 400));
+        } else {
+          const isChunkErr = /chunk|loading css|dynamically imported module|failed to fetch/i.test(
+            String(err?.message || '')
+          );
+          if (isChunkErr && typeof window !== 'undefined') {
+            const reloadedKey = 'hnu_chunk_reloaded';
+            const lastReload = Number(sessionStorage.getItem(reloadedKey) || 0);
+            if (Date.now() - lastReload > 15_000) {
+              sessionStorage.setItem(reloadedKey, String(Date.now()));
+              window.location.reload();
+              return new Promise(() => {});
+            }
+          }
+          throw err;
+        }
+      }
+    }
+    return factory();
+  });
 
-// Lazy load components for code splitting
-const Login          = lazyWithRetry(() => import('./pages/Login'));
-const Help           = lazyWithRetry(() => import('./pages/Help'));
-const Register       = lazyWithRetry(() => import('./pages/Register'));
-const Dashboard      = lazyWithRetry(() => import('./pages/Dashboard'));
-const Courses        = lazyWithRetry(() => import('./pages/Courses'));
-const Assignments    = lazyWithRetry(() => import('./pages/Assignments'));
-const Schedule       = lazyWithRetry(() => import('./pages/Schedule'));
-const Profile        = lazyWithRetry(() => import('./pages/Profile'));
-const ViewMaterials  = lazyWithRetry(() => import('./pages/admin/ViewMaterials'));
-const GradeStatistics  = lazyWithRetry(() => import('./pages/admin/GradeStatistics'));
-const AdminDashboard   = lazyWithRetry(() => import('./pages/admin/AdminDashboard'));
-const CreateCourse     = lazyWithRetry(() => import('./pages/admin/CreateCourse'));
-const UploadMaterial   = lazyWithRetry(() => import('./pages/admin/UploadMaterial'));
-const ManageGrades     = lazyWithRetry(() => import('./pages/admin/ManageGrades'));
-const ViewStudents     = lazyWithRetry(() => import('./pages/admin/ViewStudents'));
-const StudentProfile   = lazyWithRetry(() => import('./pages/admin/StudentProfile'));
+const NotFound            = lazyWithRetry(() => import('./pages/NotFound'));
+
+const Login               = lazyWithRetry(() => import('./pages/Login'));
+const Help                = lazyWithRetry(() => import('./pages/Help'));
+const Register            = lazyWithRetry(() => import('./pages/Register'));
+const Dashboard           = lazyWithRetry(() => import('./pages/Dashboard'));
+const Courses             = lazyWithRetry(() => import('./pages/Courses'));
+const Assignments         = lazyWithRetry(() => import('./pages/Assignments'));
+const TakeQuiz            = lazyWithRetry(() => import('./pages/TakeQuiz'));
+const Schedule            = lazyWithRetry(() => import('./pages/Schedule'));
+const Profile             = lazyWithRetry(() => import('./pages/Profile'));
+const Grades              = lazyWithRetry(() => import('./pages/Grades'));
+const ViewMaterials       = lazyWithRetry(() => import('./pages/admin/ViewMaterials'));
+const GradeStatistics     = lazyWithRetry(() => import('./pages/admin/GradeStatistics'));
+const AdminDashboard      = lazyWithRetry(() => import('./pages/admin/AdminDashboard'));
+const CreateCourse        = lazyWithRetry(() => import('./pages/admin/CreateCourse'));
+const UploadMaterial      = lazyWithRetry(() => import('./pages/admin/UploadMaterial'));
+const ManageGrades        = lazyWithRetry(() => import('./pages/admin/ManageGrades'));
+const ViewStudents        = lazyWithRetry(() => import('./pages/admin/ViewStudents'));
+const StudentProfile      = lazyWithRetry(() => import('./pages/admin/StudentProfile'));
 const RegistrationPeriods = lazyWithRetry(() => import('./pages/admin/RegistrationPeriods'));
-const ManageStaff      = lazyWithRetry(() => import('./pages/admin/ManageStaff'));
-const ManageAssignments = lazyWithRetry(() => import('./pages/admin/ManageAssignments'));
-const ScheduleConfig   = lazyWithRetry(() => import('./pages/admin/ScheduleConfig'));
-const ViewSchedule     = lazyWithRetry(() => import('./pages/admin/ViewSchedule'));
-const ImportPDF        = lazyWithRetry(() => import('./pages/admin/ImportPDF'));
+const ManageStaff         = lazyWithRetry(() => import('./pages/admin/ManageStaff'));
+const ManageAssignments   = lazyWithRetry(() => import('./pages/admin/ManageAssignments'));
+const ScheduleConfig      = lazyWithRetry(() => import('./pages/admin/ScheduleConfig'));
+const ViewSchedule        = lazyWithRetry(() => import('./pages/admin/ViewSchedule'));
+const ImportPDF           = lazyWithRetry(() => import('./pages/admin/ImportPDF'));
+const ExportData          = lazyWithRetry(() => import('./pages/admin/ExportData'));
+const AuditLogs           = lazyWithRetry(() => import('./pages/admin/AuditLogs'));
+const ForgotPassword      = lazyWithRetry(() => import('./pages/ForgotPassword'));
 
-// Tiny inline spinner — doesn't block the page, just shows in the content area
 const LoadingFallback = () => (
-  <div style={{ display:'flex', justifyContent:'center', alignItems:'center', minHeight:'40vh' }}>
-    <div style={{
-      width: 36, height: 36,
-      border: '3px solid rgba(99,102,241,0.15)',
-      borderTop: '3px solid #6366f1',
-      borderRadius: '50%',
-      animation: 'spin 0.7s linear infinite'
-    }} />
+  <div className="route-fallback">
+    <div className="loading-spinner" />
   </div>
 );
 
-// Smart root redirect — staff → /admin/dashboard, students/guests → /dashboard
 const RootRedirect = () => {
   const { user, loading } = useAuth();
   if (loading) return <LoadingFallback />;
@@ -103,7 +128,6 @@ const RootRedirect = () => {
   return <Navigate to={isAnyAdmin(user) ? '/admin/dashboard' : '/dashboard'} replace />;
 };
 
-// Forces staff to complete credential setup before using the app
 const CredentialGate = ({ children }) => {
   const { user, completeSetup } = useAuth();
   if (user?.mustChangeCredentials && isAnyAdmin(user)) {
@@ -112,12 +136,10 @@ const CredentialGate = ({ children }) => {
   return children;
 };
 
-// AppInner lives inside Router+AuthProvider — Tour is here so it NEVER unmounts
 const AppInner = () => {
   const { user } = useAuth();
   const [tourRun, setTourRun] = useState(false);
 
-  // Auto-launch tour on first login
   useEffect(() => {
     if (!user) return;
     const role = isSuperAdmin(user) ? 'superadmin'
@@ -130,7 +152,6 @@ const AppInner = () => {
     }
   }, [user]);
 
-  // Expose startTour globally — reset false first then true so Tour always restarts clean
   useEffect(() => {
     window.__startTour = () => {
       setTourRun(false);
@@ -143,21 +164,9 @@ const AppInner = () => {
     setTourRun(false);
   }, []);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      const token = localStorage.getItem('token');
-      if (token) {
-        import('./pages/Dashboard').catch(() => {});
-        import('./pages/admin/AdminDashboard').catch(() => {});
-        import('./pages/Courses').catch(() => {});
-      }
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <CredentialGate>
-      {/* Tour lives here — above Routes — never unmounts on page navigation */}
+      <SmokeBackground />
       <Tour run={tourRun} onFinish={handleTourFinish} />
       <div className="App">
         <Navbar />
@@ -167,12 +176,14 @@ const AppInner = () => {
               <Route path="/" element={<RootRedirect />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<Safe><ForgotPassword /></Safe>} />
               <Route path="/dashboard" element={<PrivateRoute><Safe><Dashboard /></Safe></PrivateRoute>} />
               <Route path="/courses" element={<PrivateRoute><Safe><Courses /></Safe></PrivateRoute>} />
               <Route path="/assignments" element={<PrivateRoute><Safe><Assignments /></Safe></PrivateRoute>} />
+              <Route path="/quizzes/:id/take" element={<PrivateRoute><Safe><TakeQuiz /></Safe></PrivateRoute>} />
               <Route path="/schedule" element={<PrivateRoute><Safe><Schedule /></Safe></PrivateRoute>} />
               <Route path="/materials" element={<PrivateRoute><Safe><ViewMaterials /></Safe></PrivateRoute>} />
-              <Route path="/grades" element={<PrivateRoute><Safe><GradeStatistics /></Safe></PrivateRoute>} />
+              <Route path="/grades" element={<PrivateRoute><Safe><Grades /></Safe></PrivateRoute>} />
               <Route path="/profile" element={<PrivateRoute><Safe><Profile /></Safe></PrivateRoute>} />
               <Route path="/admin/dashboard" element={<PrivateRoute><Safe><AdminDashboard /></Safe></PrivateRoute>} />
               <Route path="/admin/create-course" element={<PrivateRoute><Safe><CreateCourse /></Safe></PrivateRoute>} />
@@ -188,7 +199,10 @@ const AppInner = () => {
               <Route path="/admin/schedule-config" element={<PrivateRoute><Safe><ScheduleConfig /></Safe></PrivateRoute>} />
               <Route path="/admin/schedule" element={<PrivateRoute><Safe><ViewSchedule /></Safe></PrivateRoute>} />
               <Route path="/admin/import-pdf" element={<PrivateRoute><Safe><ImportPDF /></Safe></PrivateRoute>} />
+              <Route path="/admin/export" element={<PrivateRoute><Safe><ExportData /></Safe></PrivateRoute>} />
+              <Route path="/admin/audit-logs" element={<PrivateRoute><Safe><AuditLogs /></Safe></PrivateRoute>} />
               <Route path="/help" element={<PrivateRoute><Safe><Help /></Safe></PrivateRoute>} />
+              <Route path="*" element={<Safe><NotFound /></Safe>} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
@@ -199,16 +213,20 @@ const AppInner = () => {
 
 function App() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <Router>
-            <AppInner />
-          </Router>
-        </AuthProvider>
-        <Analytics />
-      </LanguageProvider>
-    </ThemeProvider>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <LanguageProvider>
+          <FeedbackProvider>
+            <AuthProvider>
+              <Router>
+                <AppInner />
+              </Router>
+            </AuthProvider>
+          </FeedbackProvider>
+          <Analytics />
+        </LanguageProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
 

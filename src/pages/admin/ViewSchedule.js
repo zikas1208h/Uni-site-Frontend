@@ -10,15 +10,17 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { scheduleAPI } from '../../services/api';
 import { useAuth, isSuperAdmin } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { useFeedback } from '../../context/FeedbackContext';
 import { exportSchedulePDF, exportScheduleExcel } from '../Schedule';
 import './ViewSchedule.css';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Saturday'];
 
 const TYPE_STYLE = {
-  lecture: { bg: '#6366f115', border: '#6366f140', color: '#6366f1', icon: '🎓', label: 'Lecture' },
-  section: { bg: '#22c55e15', border: '#22c55e40', color: '#22c55e', icon: '📋', label: 'Section' },
-  lab:     { bg: '#f59e0b15', border: '#f59e0b40', color: '#f59e0b', icon: '🔬', label: 'Lab'     },
+  lecture: { bg: '#6366f115', border: '#6366f140', color: '#6366f1', icon: '🎓', labelKey: 'schedule.lecture' },
+  section: { bg: '#22c55e15', border: '#22c55e40', color: '#22c55e', icon: '📋', labelKey: 'schedule.section' },
+  lab:     { bg: '#f59e0b15', border: '#f59e0b40', color: '#f59e0b', icon: '🔬', labelKey: 'schedule.lab'     },
 };
 
 const VENUE_ICON = (v = '') => {
@@ -52,6 +54,8 @@ const groupByDay = (slots) => {
 // ─────────────────────────────────────────────────────────────────────────────
 const ViewSchedule = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
+  const { toast, confirm } = useFeedback();
   const myId       = user?._id?.toString() || user?.id?.toString() || '';
   const superAdmin = isSuperAdmin(user);
   const isStaff    = !superAdmin && (user?.role === 'doctor' || user?.role === 'assistant');
@@ -76,7 +80,7 @@ const ViewSchedule = () => {
       };
       if (type === 'pdf') await exportSchedulePDF(opts);
       else                await exportScheduleExcel(opts);
-    } catch (e) { alert('Export failed: ' + e.message); }
+    } catch (e) { toast(t('viewSchedule.exportFailed') + ': ' + e.message, 'error'); }
     finally { setExporting(null); }
   };
 
@@ -123,9 +127,9 @@ const ViewSchedule = () => {
       setMaster(r.data);
     } catch (e) {
       if (e.response?.status === 404) setMaster(null);
-      else setError(e.response?.data?.message || 'Failed to load schedule.');
+      else setError(e.response?.data?.message || t('viewSchedule.failedLoad'));
     } finally { setLoading(false); }
-  }, []);
+  }, [t]);
 
   // ── Load venues ───────────────────────────────────────────────────────────
   const loadVenues = useCallback(async () => {
@@ -147,9 +151,9 @@ const ViewSchedule = () => {
       const r = await scheduleAPI.getGroupSchedule(g, s);
       setGroupSlots(r.data);
     } catch (e) {
-      setGError(e.response?.data?.message || 'Failed to load group schedule.');
+      setGError(e.response?.data?.message || t('viewSchedule.failedGroup'));
     } finally { setGLoading(false); }
-  }, []);
+  }, [t]);
 
   // Load when tab switches to 'group' OR when group/section changes while on the tab
   useEffect(() => {
@@ -169,9 +173,9 @@ const ViewSchedule = () => {
       }
       setStaffSlots(r.data);
     } catch (e) {
-      setSError(e.response?.data?.message || 'Failed to load schedule.');
+      setSError(e.response?.data?.message || t('viewSchedule.failedLoad'));
     } finally { setSLoading(false); }
-  }, [isStaff]);
+  }, [isStaff, t]);
 
   // For admin: load staff list on tab enter, then auto-select first
   const loadStaffList = useCallback(async () => {
@@ -204,36 +208,34 @@ const ViewSchedule = () => {
 
   // ── Force push all staff schedules (superadmin) ───────────────────────────
   const handleForceStaffAll = async () => {
-    if (!window.confirm('Push personal schedules to ALL doctors and assistants?\nThis overwrites their existing saved schedules.')) return;
+    if (!(await confirm(t('viewSchedule.confirmPushStaff')))) return;
     setForcingStaff(true); setForceStaffRes(null);
     try {
       const r = await scheduleAPI.forceStaffAll();
       setForceStaffRes(r.data);
     } catch (e) {
-      setSError(e.response?.data?.message || 'Failed.');
+      setSError(e.response?.data?.message || t('common.error'));
     } finally { setForcingStaff(false); }
   };
 
   // ── Force push to all students in group/section ───────────────────────────
   const handleForce = async () => {
-    if (!window.confirm(
-      `⚠️ Force schedule on ALL students in Group ${selGroup} Section ${selSection}?\n\nThis overwrites their existing schedule.`
-    )) return;
+    if (!(await confirm(t('viewSchedule.confirmForceGroup', { group: selGroup, section: selSection })))) return;
     setForcing(true); setForceResult(null); setGError('');
     try {
       const r = await scheduleAPI.forceGroupSchedule(selGroup, selSection);
       setForceResult(r.data);
     } catch (e) {
-      setGError(e.response?.data?.message || 'Failed to force schedule.');
+      setGError(e.response?.data?.message || t('viewSchedule.failedForce'));
     } finally { setForcing(false); }
   };
 
   // ── Delete ────────────────────────────────────────────────────────────────
   const handleDelete = async () => {
-    if (!window.confirm('⚠️ Delete the master schedule?\n\nThis also clears ALL student schedules. Cannot be undone.')) return;
+    if (!(await confirm(t('viewSchedule.confirmDeleteMaster'), { danger: true }))) return;
     setDeleting(true); setError('');
     try { await scheduleAPI.deleteMaster(); setMaster(null); }
-    catch (e) { setError(e.response?.data?.message || 'Failed to delete.'); }
+    catch (e) { setError(e.response?.data?.message || t('viewSchedule.failedDelete')); }
     finally { setDeleting(false); }
   };
 
@@ -274,18 +276,18 @@ const ViewSchedule = () => {
           <div className="vs-slot-pills">
             {/* Type badge */}
             <span className="vs-pill" style={{ background:st.color+'22', color:st.color }}>
-              {st.icon} {st.label}
+              {st.icon} {t(st.labelKey)}
             </span>
             {/* Group badge — always shown */}
             {slot.group && (
               <span className="vs-pill vs-pill--group">
-                👥 Group {slot.group}
+                {t('viewSchedule.groupPill', { n: slot.group })}
               </span>
             )}
             {/* Section badge — only for sections, not lectures */}
             {slot.type !== 'lecture' && slot.section && (
               <span className="vs-pill vs-pill--section">
-                §  Section {slot.section}
+                {t('viewSchedule.sectionPill', { n: slot.section })}
               </span>
             )}
             {/* Venue */}
@@ -293,7 +295,7 @@ const ViewSchedule = () => {
             {/* Staff */}
             {slot.staffName && (
               <span className={`vs-pill ${mine ? 'vs-pill--mine' : 'vs-pill--staff'}`}>
-                {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}{mine ? ' ✦ You' : ''}
+                {slot.staffRole === 'doctor' ? '🎓' : '📋'} {slot.staffName}{mine ? ` ${t('viewSchedule.youTag')}` : ''}
               </span>
             )}
           </div>
@@ -304,7 +306,7 @@ const ViewSchedule = () => {
 
   // ── Loading ───────────────────────────────────────────────────────────────
   if (loading) return (
-    <div className="vs-page"><div className="vs-loader"><div className="vs-spinner"/><p>Loading schedule…</p></div></div>
+    <div className="vs-page"><div className="vs-loader"><div className="vs-spinner"/><p>{t('viewSchedule.loadingSched')}</p></div></div>
   );
 
   // ── Render ────────────────────────────────────────────────────────────────
@@ -314,22 +316,27 @@ const ViewSchedule = () => {
       {/* ── Header ── */}
       <div className="vs-header">
         <div>
-          <h1>📅 Master Schedule</h1>
+          <h1>{t('viewSchedule.title')}</h1>
           <p>{master
-            ? `${master.semester} ${master.year} · ${allSlots.length} slots · Generated ${new Date(master.generatedAt).toLocaleDateString()}`
-            : 'No schedule generated yet'}
+            ? t('viewSchedule.masterSubtitle', {
+                semester: master.semester,
+                year: master.year,
+                count: allSlots.length,
+                date: new Date(master.generatedAt).toLocaleDateString(),
+              })
+            : t('viewSchedule.noGeneratedYet')}
           </p>
         </div>
         <div className="vs-header-actions">
           {master && (
             <div className="vs-view-toggle">
-              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>📆 Week</button>
-              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>📋 List</button>
+              <button className={view === 'week' ? 'active' : ''} onClick={() => setView('week')}>{t('viewSchedule.week')}</button>
+              <button className={view === 'list' ? 'active' : ''} onClick={() => setView('list')}>{t('viewSchedule.list')}</button>
             </div>
           )}
           {isStaff && master && (
             <button className={`vs-btn ${myOnly ? 'vs-btn--active' : ''}`} onClick={() => setMyOnly(v => !v)}>
-              {myOnly ? '✦ My Slots' : '👤 My Slots Only'}
+              {myOnly ? t('viewSchedule.mySlots') : t('viewSchedule.mySlotsOnly')}
             </button>
           )}
           {master && filtered.length > 0 && (
@@ -337,19 +344,19 @@ const ViewSchedule = () => {
               <button className="vs-btn vs-btn--excel"
                 onClick={() => handleExport('excel', filtered, 'Master Schedule', `${master.semester} ${master.year} · ${filtered.length} slots`, 'HNU_MasterSchedule')}
                 disabled={!!exporting}>
-                {exporting?.type === 'excel' ? '⏳' : '📊'} Excel
+                {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
               </button>
               <button className="vs-btn vs-btn--pdf"
                 onClick={() => handleExport('pdf', filtered, 'Master Schedule', `${master.semester} ${master.year} · ${filtered.length} slots`, 'HNU_MasterSchedule')}
                 disabled={!!exporting}>
-                {exporting?.type === 'pdf' ? '⏳' : '📄'} PDF
+                {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
               </button>
             </>
           )}
-          <button className="vs-btn" onClick={() => { load(); loadVenues(); }}>🔄 Refresh</button>
+          <button className="vs-btn" onClick={() => { load(); loadVenues(); }}>{t('viewSchedule.refresh')}</button>
           {superAdmin && master && (
             <button className="vs-btn vs-btn--danger" onClick={handleDelete} disabled={deleting}>
-              {deleting ? '⏳ Deleting…' : '🗑️ Delete Schedule'}
+              {deleting ? t('viewSchedule.deletingSched') : t('viewSchedule.deleteSchedule')}
             </button>
           )}
         </div>
@@ -360,19 +367,19 @@ const ViewSchedule = () => {
       {/* ── Tabs ── */}
       <div className="vs-tabs">
         {/* Full timetable — visible to all */}
-        <button className={`vs-tab ${tab === 'schedule' ? 'active' : ''}`} onClick={() => setTab('schedule')}>📅 Timetable</button>
+        <button className={`vs-tab ${tab === 'schedule' ? 'active' : ''}`} onClick={() => setTab('schedule')}>{t('viewSchedule.tabTimetable')}</button>
         {/* Staff personal schedule — doctors and assistants */}
         {(isStaff || superAdmin) && (
           <button className={`vs-tab ${tab === 'mystaff' ? 'active' : ''}`} onClick={() => setTab('mystaff')}>
-            {isStaff ? '🗓️ My Schedule' : '👨‍🏫 Staff Schedules'}
+            {isStaff ? t('viewSchedule.tabMySchedule') : t('viewSchedule.tabStaffSchedules')}
           </button>
         )}
         {/* Group schedule — superadmin only */}
         {superAdmin && (
-          <button className={`vs-tab ${tab === 'group' ? 'active' : ''}`} onClick={() => setTab('group')}>👥 Group Schedule</button>
+          <button className={`vs-tab ${tab === 'group' ? 'active' : ''}`} onClick={() => setTab('group')}>{t('viewSchedule.tabGroupSchedule')}</button>
         )}
         {/* Venue availability — all */}
-        <button className={`vs-tab ${tab === 'venues' ? 'active' : ''}`} onClick={() => setTab('venues')}>🏛️ Venue Availability</button>
+        <button className={`vs-tab ${tab === 'venues' ? 'active' : ''}`} onClick={() => setTab('venues')}>{t('viewSchedule.tabVenues')}</button>
       </div>
 
       {/* ══════════════════════════════════════════════════════════════════════
@@ -383,8 +390,8 @@ const ViewSchedule = () => {
           {!master ? (
             <div className="vs-empty">
               <span>📅</span>
-              <h3>No master schedule yet</h3>
-              <p>Go to <strong>Schedule Config</strong> → generate a master schedule first.</p>
+              <h3>{t('viewSchedule.noMasterTitle')}</h3>
+              <p>{t('viewSchedule.noMasterSub')}</p>
             </div>
           ) : (
             <>
@@ -394,70 +401,70 @@ const ViewSchedule = () => {
                   const st = TYPE_STYLE[type] || TYPE_STYLE.lecture;
                   return (
                     <div key={type} className="vs-chip" style={{ background:st.bg, border:`1px solid ${st.border}`, color:st.color }}>
-                      {st.icon} {count} {st.label}{count!==1?'s':''}
+                      {st.icon} {count} {t(st.labelKey)}
                     </div>
                   );
                 })}
                 {filtered.length !== allSlots.length && (
-                  <div className="vs-chip vs-chip--filter">🔍 {filtered.length} of {allSlots.length}</div>
+                  <div className="vs-chip vs-chip--filter">{t('viewSchedule.filteredOf', { filtered: filtered.length, total: allSlots.length })}</div>
                 )}
               </div>
 
               {/* Filter bar */}
               <div className="vs-filters">
                 <div className="vs-filter-group">
-                  <label>Day</label>
+                  <label>{t('viewSchedule.filterDay')}</label>
                   <select value={filterDay} onChange={e => setFilterDay(e.target.value)}>
-                    <option value="All">All days</option>
-                    {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
+                    <option value="All">{t('viewSchedule.allDays')}</option>
+                    {DAYS.map(d => <option key={d} value={d}>{t(`schedule.${d.toLowerCase()}`)}</option>)}
                   </select>
                 </div>
                 <div className="vs-filter-group">
-                  <label>Type</label>
+                  <label>{t('viewSchedule.filterType')}</label>
                   <select value={filterType} onChange={e => setFilterType(e.target.value)}>
-                    <option value="All">All types</option>
-                    <option value="lecture">🎓 Lecture</option>
-                    <option value="section">📋 Section</option>
+                    <option value="All">{t('viewSchedule.allTypes')}</option>
+                    <option value="lecture">{t('schedule.lecture')}</option>
+                    <option value="section">{t('schedule.section')}</option>
                   </select>
                 </div>
                 <div className="vs-filter-group">
-                  <label>Course</label>
+                  <label>{t('viewSchedule.filterCourse')}</label>
                   <select value={filterCourse} onChange={e => setFilterCourse(e.target.value)}>
-                    <option value="All">All courses</option>
+                    <option value="All">{t('viewSchedule.allCourses')}</option>
                     {courseList.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div className="vs-filter-group">
-                  <label>Group</label>
+                  <label>{t('viewSchedule.filterGroup')}</label>
                   <select value={filterGroup} onChange={e => setFilterGroup(e.target.value)}>
-                    <option value="All">All groups</option>
-                    {[1,2,3,4,5,6].map(g => <option key={g} value={g}>Group {g}</option>)}
+                    <option value="All">{t('viewSchedule.allGroups')}</option>
+                    {[1,2,3,4,5,6].map(g => <option key={g} value={g}>{t('viewSchedule.groupOption', { n: g })}</option>)}
                   </select>
                 </div>
                 <div className="vs-filter-group">
-                  <label>Section</label>
+                  <label>{t('viewSchedule.filterSection')}</label>
                   <select value={filterSection} onChange={e => setFilterSection(e.target.value)}>
-                    <option value="All">All sections</option>
-                    <option value="1">Section 1</option>
-                    <option value="2">Section 2</option>
+                    <option value="All">{t('viewSchedule.allSections')}</option>
+                    <option value="1">{t('viewSchedule.sectionOption', { n: 1 })}</option>
+                    <option value="2">{t('viewSchedule.sectionOption', { n: 2 })}</option>
                   </select>
                 </div>
                 {(filterDay!=='All'||filterType!=='All'||filterCourse!=='All'||filterGroup!=='All'||filterSection!=='All'||myOnly) && (
                   <button className="vs-btn vs-btn--reset" onClick={() => {
                     setFilterDay('All'); setFilterType('All'); setFilterCourse('All');
                     setFilterGroup('All'); setFilterSection('All'); setMyOnly(false);
-                  }}>✕ Reset</button>
+                  }}>{t('viewSchedule.reset')}</button>
                 )}
               </div>
 
               {filtered.length === 0 ? (
-                <div className="vs-empty"><span>🔍</span><h3>No slots match filters</h3></div>
+                <div className="vs-empty"><span>🔍</span><h3>{t('viewSchedule.noMatch')}</h3></div>
               ) : view === 'week' ? (
                 <div className="vs-week">
                   {DAYS.filter(d => byDay[d]?.length > 0).map(day => (
                     <div key={day} className="vs-day-col">
                       <div className="vs-day-header">
-                        <span className="vs-day-name">{day}</span>
+                        <span className="vs-day-name">{t(`schedule.${day.toLowerCase()}`)}</span>
                         <span className="vs-day-count">{byDay[day].length}</span>
                       </div>
                       <div className="vs-day-slots">
@@ -471,8 +478,8 @@ const ViewSchedule = () => {
                   {DAYS.filter(d => byDay[d]?.length > 0).map(day => (
                     <div key={day} className="vs-list-day">
                       <div className="vs-list-day-header">
-                        <span>{day}</span>
-                        <span className="vs-list-day-count">{byDay[day].length} slot{byDay[day].length!==1?'s':''}</span>
+                        <span>{t(`schedule.${day.toLowerCase()}`)}</span>
+                        <span className="vs-list-day-count">{t('viewSchedule.slotCount', { count: byDay[day].length })}</span>
                       </div>
                       {byDay[day].sort((a,b) => a.startTime.localeCompare(b.startTime)).map((slot,i) => <SlotCard key={i} slot={slot}/>)}
                     </div>
@@ -482,7 +489,7 @@ const ViewSchedule = () => {
 
               {master.warnings?.length > 0 && (
                 <details className="vs-warnings">
-                  <summary>⚠️ {master.warnings.length} scheduling warning(s)</summary>
+                  <summary>{t('viewSchedule.warningsCount', { count: master.warnings.length })}</summary>
                   <ul>{master.warnings.map((w,i) => <li key={i}>{w}</li>)}</ul>
                 </details>
               )}
@@ -500,19 +507,19 @@ const ViewSchedule = () => {
           {/* ── Picker ── */}
           <div className="vs-group-picker">
             <div className="vs-filter-group">
-              <label>Group</label>
+              <label>{t('viewSchedule.filterGroup')}</label>
               <select value={selGroup} onChange={e => { setSelGroup(Number(e.target.value)); setForceResult(null); }}>
-                {[1,2,3,4,5,6].map(g => <option key={g} value={g}>Group {g}</option>)}
+                {[1,2,3,4,5,6].map(g => <option key={g} value={g}>{t('viewSchedule.groupOption', { n: g })}</option>)}
               </select>
             </div>
             <div className="vs-filter-group">
-              <label>Section</label>
+              <label>{t('viewSchedule.filterSection')}</label>
               <select value={selSection} onChange={e => { setSelSection(Number(e.target.value)); setForceResult(null); }}>
-                <option value={1}>Section 1</option>
-                <option value={2}>Section 2</option>
+                <option value={1}>{t('viewSchedule.sectionOption', { n: 1 })}</option>
+                <option value={2}>{t('viewSchedule.sectionOption', { n: 2 })}</option>
               </select>
             </div>
-            {gLoading && <div className="vs-filter-group" style={{justifyContent:'flex-end'}}><label>&nbsp;</label><span style={{padding:'8px 12px',color:'var(--text-secondary)',fontSize:13}}>⏳ Loading…</span></div>}
+            {gLoading && <div className="vs-filter-group" style={{justifyContent:'flex-end'}}><label>&nbsp;</label><span style={{padding:'8px 12px',color:'var(--text-secondary)',fontSize:13}}>⏳ {t('common.loading')}</span></div>}
           </div>
 
           {gError && <div className="vs-alert vs-alert--err">{gError}</div>}
@@ -520,9 +527,12 @@ const ViewSchedule = () => {
           {/* ── Force result ── */}
           {forceResult && (
             <div className="vs-force-result">
-              ✅ Forced schedule on <strong>{forceResult.pushed}</strong> student(s) in{' '}
-              Group {forceResult.group} Section {forceResult.section} —{' '}
-              {forceResult.slotsPerStudent} slots each.
+              {t('viewSchedule.forceGroupDone', {
+                pushed: forceResult.pushed,
+                group: forceResult.group,
+                section: forceResult.section,
+                slots: forceResult.slotsPerStudent,
+              })}
             </div>
           )}
 
@@ -532,8 +542,8 @@ const ViewSchedule = () => {
               <div className="vs-group-header">
                 <div className="vs-group-title">
                   <span>👥</span>
-                  <h2>Group {selGroup} · Section {selSection}</h2>
-                  <span className="vs-day-count">{groupSlots.totalSlots} slots</span>
+                  <h2>{t('viewSchedule.groupHeading', { group: selGroup, section: selSection })}</h2>
+                  <span className="vs-day-count">{t('viewSchedule.slotCount', { count: groupSlots.totalSlots })}</span>
                   <span className="vs-chip vs-chip--filter" style={{marginLeft:4}}>{groupSlots.semester} {groupSlots.year}</span>
                 </div>
                 <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
@@ -545,7 +555,7 @@ const ViewSchedule = () => {
                           `${groupSlots.semester} ${groupSlots.year}`,
                           `HNU_G${selGroup}S${selSection}_Schedule`)}
                         disabled={!!exporting}>
-                        {exporting?.type === 'excel' ? '⏳' : '📊'} Excel
+                        {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
                       </button>
                       <button className="vs-btn vs-btn--pdf"
                         onClick={() => handleExport('pdf', groupSlots.slots,
@@ -553,7 +563,7 @@ const ViewSchedule = () => {
                           `${groupSlots.semester} ${groupSlots.year}`,
                           `HNU_G${selGroup}S${selSection}_Schedule`)}
                         disabled={!!exporting}>
-                        {exporting?.type === 'pdf' ? '⏳' : '📄'} PDF
+                        {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
                       </button>
                     </>
                   )}
@@ -562,16 +572,16 @@ const ViewSchedule = () => {
                       className="vs-btn vs-btn--force"
                       onClick={handleForce}
                       disabled={forcing}
-                      title={`Push this schedule to all students in Group ${selGroup} Section ${selSection}`}
+                      title={t('viewSchedule.forceGroupTitle', { group: selGroup, section: selSection })}
                     >
-                      {forcing ? '⏳ Forcing…' : `🚀 Force on All Group ${selGroup} S${selSection} Students`}
+                      {forcing ? t('viewSchedule.forcing') : t('viewSchedule.forceGroupBtn', { group: selGroup, section: selSection })}
                     </button>
                   )}
                 </div>
               </div>
 
               {groupSlots.slots.length === 0 ? (
-                <div className="vs-empty"><span>📭</span><h3>No slots for this group/section</h3><p>Make sure the master schedule has been generated.</p></div>
+                <div className="vs-empty"><span>📭</span><h3>{t('viewSchedule.noGroupSlots')}</h3><p>{t('viewSchedule.noGroupSlotsSub')}</p></div>
               ) : (
                 <div className="vs-week">
                   {DAYS.filter(d => groupSlots.slots.some(s => s.day === d)).map(day => {
@@ -579,7 +589,7 @@ const ViewSchedule = () => {
                     return (
                       <div key={day} className="vs-day-col">
                         <div className="vs-day-header">
-                          <span className="vs-day-name">{day}</span>
+                          <span className="vs-day-name">{t(`schedule.${day.toLowerCase()}`)}</span>
                           <span className="vs-day-count">{daySlots.length}</span>
                         </div>
                         <div className="vs-day-slots">
@@ -595,10 +605,10 @@ const ViewSchedule = () => {
                                     <span className="vs-name">{slot.courseName}</span>
                                   </div>
                                   <div className="vs-slot-pills">
-                                    <span className="vs-pill" style={{ background:st.color+'22', color:st.color }}>{st.icon} {st.label}</span>
-                                    <span className="vs-pill vs-pill--group">👥 Group {slot.group}</span>
+                                    <span className="vs-pill" style={{ background:st.color+'22', color:st.color }}>{st.icon} {t(st.labelKey)}</span>
+                                    <span className="vs-pill vs-pill--group">{t('viewSchedule.groupPill', { n: slot.group })}</span>
                                     {slot.type !== 'lecture' && slot.section && (
-                                      <span className="vs-pill vs-pill--section">§ Section {slot.section}</span>
+                                      <span className="vs-pill vs-pill--section">{t('viewSchedule.sectionPill', { n: slot.section })}</span>
                                     )}
                                     {slot.venue && <span className="vs-pill vs-pill--venue">{VENUE_ICON(slot.venue)} {slot.venue}</span>}
                                     {slot.staffName && (
@@ -632,8 +642,8 @@ const ViewSchedule = () => {
           <div className="vs-group-header">
             <div className="vs-group-title">
               <span>{user?.role === 'doctor' ? '🎓' : '📋'}</span>
-              <h2>{isStaff ? `${user?.role === 'doctor' ? 'Dr.' : ''} ${user?.firstName || ''} ${user?.lastName || ''} — My Schedule` : 'Staff Schedules'}</h2>
-              {staffSlots && <span className="vs-day-count">{staffSlots.totalSlots} slots</span>}
+              <h2>{isStaff ? `${user?.role === 'doctor' ? t('viewSchedule.drPrefix') : ''} ${user?.firstName || ''} ${user?.lastName || ''} — ${t('viewSchedule.myScheduleTitle')}` : t('viewSchedule.staffSchedulesTitle')}</h2>
+              {staffSlots && <span className="vs-day-count">{t('viewSchedule.slotCount', { count: staffSlots.totalSlots })}</span>}
             </div>
             <div style={{ display:'flex', gap:10, flexWrap:'wrap', alignItems:'center' }}>
               {staffSlots && staffSlots.totalSlots > 0 && (
@@ -646,7 +656,7 @@ const ViewSchedule = () => {
                         `${staffSlots.totalSlots} slots`,
                         `HNU_${name}_Schedule`);
                     }} disabled={!!exporting}>
-                    {exporting?.type === 'excel' ? '⏳' : '📊'} Excel
+                    {exporting?.type === 'excel' ? '⏳' : '📊'} {t('common.excel')}
                   </button>
                   <button className="vs-btn vs-btn--pdf"
                     onClick={() => {
@@ -656,17 +666,17 @@ const ViewSchedule = () => {
                         `${staffSlots.totalSlots} slots`,
                         `HNU_${name}_Schedule`);
                     }} disabled={!!exporting}>
-                    {exporting?.type === 'pdf' ? '⏳' : '📄'} PDF
+                    {exporting?.type === 'pdf' ? '⏳' : '📄'} {t('common.pdf')}
                   </button>
                 </>
               )}
               <button className="vs-btn" onClick={() => isStaff ? loadStaffSchedule(null) : loadStaffSchedule(selStaffId)} disabled={sLoading}>
-                {sLoading ? '⏳ Loading…' : '🔄 Refresh'}
+                {sLoading ? `⏳ ${t('common.loading')}` : t('viewSchedule.refresh')}
               </button>
               {superAdmin && (
                 <button className="vs-btn vs-btn--force" onClick={handleForceStaffAll} disabled={forcingStaff}
-                  title="Save each staff member's slots into their personal Schedule doc">
-                  {forcingStaff ? '⏳ Pushing…' : '🚀 Push All Staff Schedules'}
+                  title={t('viewSchedule.pushAllStaffTitle')}>
+                  {forcingStaff ? t('viewSchedule.pushing') : t('viewSchedule.pushAllStaff')}
                 </button>
               )}
             </div>
@@ -676,21 +686,21 @@ const ViewSchedule = () => {
           {superAdmin && (
             <div className="vs-group-picker">
               <div className="vs-filter-group" style={{flex:1, minWidth:240}}>
-                <label>Select Staff Member</label>
+                <label>{t('viewSchedule.selectStaff')}</label>
                 <select value={selStaffId} onChange={e => setSelStaffId(e.target.value)}>
-                  {staffList.length === 0 && <option value="">Loading staff…</option>}
+                  {staffList.length === 0 && <option value="">{t('viewSchedule.loadingStaff')}</option>}
                   {staffList.map(s => (
                     <option key={s._id} value={s._id}>
-                      {s.role === 'doctor' ? 'Dr.' : 'Ast.'} {s.name} — {s.slotCount} slot{s.slotCount !== 1 ? 's' : ''}
+                      {s.role === 'doctor' ? t('viewSchedule.drPrefix') : t('viewSchedule.astPrefix')} {s.name} — {t('viewSchedule.slotCount', { count: s.slotCount })}
                     </option>
                   ))}
                 </select>
               </div>
               {staffSlots?.staff && (
                 <div className="vs-filter-group">
-                  <label>Role</label>
+                  <label>{t('manageStaff.role')}</label>
                   <span style={{padding:'8px 12px', fontSize:13, fontWeight:700, color:'#6366f1'}}>
-                    {staffSlots.staff.role === 'doctor' ? '🎓 Doctor' : '📋 Assistant'}
+                    {staffSlots.staff.role === 'doctor' ? `🎓 ${t('common.doctor')}` : `📋 ${t('common.assistant')}`}
                   </span>
                 </div>
               )}
@@ -700,17 +710,17 @@ const ViewSchedule = () => {
           {sError  && <div className="vs-alert vs-alert--err">{sError}</div>}
           {forceStaffRes && (
             <div className="vs-force-result">
-              ✅ Personal schedule pushed to <strong>{forceStaffRes.pushed}</strong> staff member(s).
+              {t('viewSchedule.pushStaffDone', { count: forceStaffRes.pushed })}
             </div>
           )}
 
-          {sLoading && <div className="vs-loader"><div className="vs-spinner"/><p>Loading schedule…</p></div>}
+          {sLoading && <div className="vs-loader"><div className="vs-spinner"/><p>{t('viewSchedule.loadingSched')}</p></div>}
 
           {!sLoading && staffSlots && staffSlots.totalSlots === 0 && (
             <div className="vs-empty">
               <span>📭</span>
-              <h3>No slots assigned</h3>
-              <p>This staff member has no slots in the current master schedule.</p>
+              <h3>{t('viewSchedule.noStaffSlots')}</h3>
+              <p>{t('viewSchedule.noStaffSlotsSub')}</p>
             </div>
           )}
 
@@ -721,7 +731,7 @@ const ViewSchedule = () => {
                 {DAYS.filter(d => byD[d]?.length > 0).map(day => (
                   <div key={day} className="vs-day-col">
                     <div className="vs-day-header">
-                      <span className="vs-day-name">{day}</span>
+                      <span className="vs-day-name">{t(`schedule.${day.toLowerCase()}`)}</span>
                       <span className="vs-day-count">{byD[day].length}</span>
                     </div>
                     <div className="vs-day-slots">
@@ -737,10 +747,10 @@ const ViewSchedule = () => {
                                 <span className="vs-name">{slot.courseName}</span>
                               </div>
                               <div className="vs-slot-pills">
-                                <span className="vs-pill" style={{ background:st.color+'22', color:st.color }}>{st.icon} {st.label}</span>
-                                {slot.group && <span className="vs-pill vs-pill--group">👥 Group {slot.group}</span>}
+                                <span className="vs-pill" style={{ background:st.color+'22', color:st.color }}>{st.icon} {t(st.labelKey)}</span>
+                                {slot.group && <span className="vs-pill vs-pill--group">{t('viewSchedule.groupPill', { n: slot.group })}</span>}
                                 {slot.type !== 'lecture' && slot.section && (
-                                  <span className="vs-pill vs-pill--section">§ Section {slot.section}</span>
+                                  <span className="vs-pill vs-pill--section">{t('viewSchedule.sectionPill', { n: slot.section })}</span>
                                 )}
                                 {slot.venue && <span className="vs-pill vs-pill--venue">{VENUE_ICON(slot.venue)} {slot.venue}</span>}
                               </div>
@@ -765,33 +775,33 @@ const ViewSchedule = () => {
           {/* Venue filter bar */}
           <div className="vs-filters">
             <div className="vs-filter-group">
-              <label>Venue Type</label>
+              <label>{t('viewSchedule.venueType')}</label>
               <select value={venueType} onChange={e => setVenueType(e.target.value)}>
-                <option value="All">All venues</option>
-                <option value="amphitheatre">🏛️ Amphitheatres</option>
-                <option value="lab">🔬 Labs</option>
-                <option value="room">🚪 Rooms</option>
+                <option value="All">{t('viewSchedule.allVenues')}</option>
+                <option value="amphitheatre">{t('viewSchedule.amphitheatres')}</option>
+                <option value="lab">{t('viewSchedule.labs')}</option>
+                <option value="room">{t('viewSchedule.rooms')}</option>
               </select>
             </div>
             <div className="vs-filter-group">
-              <label>Day</label>
+              <label>{t('viewSchedule.filterDay')}</label>
               <select value={venueDay} onChange={e => setVenueDay(e.target.value)}>
-                <option value="All">All days</option>
-                {DAYS.map(d => <option key={d} value={d}>{d}</option>)}
+                <option value="All">{t('viewSchedule.allDays')}</option>
+                {DAYS.map(d => <option key={d} value={d}>{t(`schedule.${d.toLowerCase()}`)}</option>)}
               </select>
             </div>
             <div className="vs-filter-group" style={{justifyContent:'flex-end'}}>
               <label>&nbsp;</label>
               <button className={`vs-btn ${freeOnly ? 'vs-btn--active' : ''}`} onClick={() => setFreeOnly(v=>!v)}>
-                {freeOnly ? '✅ Free Only' : '✅ Show Free Only'}
+                {freeOnly ? t('viewSchedule.freeOnly') : t('viewSchedule.showFreeOnly')}
               </button>
             </div>
           </div>
 
           {vLoading ? (
-            <div className="vs-loader"><div className="vs-spinner"/><p>Loading venues…</p></div>
+            <div className="vs-loader"><div className="vs-spinner"/><p>{t('viewSchedule.loadingVenues')}</p></div>
           ) : filteredVenues.length === 0 ? (
-            <div className="vs-empty"><span>🏛️</span><h3>No venues found</h3></div>
+            <div className="vs-empty"><span>🏛️</span><h3>{t('viewSchedule.noVenues')}</h3></div>
           ) : (
             <div className="vs-venues-grid">
               {filteredVenues.map(venue => {
@@ -802,7 +812,7 @@ const ViewSchedule = () => {
                       <span className="vs-venue-icon">{VENUE_ICON(venue.name)}</span>
                       <span className="vs-venue-name">{venue.name}</span>
                       <span className="vs-venue-type-badge" style={{ color: vc.color, background: vc.color+'22' }}>
-                        {venue.type}
+                        {t(`viewSchedule.venue_${venue.type}`) || venue.type}
                       </span>
                     </div>
                     <div className="vs-venue-days">
@@ -812,15 +822,15 @@ const ViewSchedule = () => {
                         if (displaySlots.length === 0) return null;
                         return (
                           <div key={day} className="vs-venue-day">
-                            <div className="vs-venue-day-label">{day}</div>
+                            <div className="vs-venue-day-label">{t(`schedule.${day.toLowerCase()}`)}</div>
                             <div className="vs-venue-slots">
                               {displaySlots.map((s, i) => (
                                 <div key={i} className={`vs-venue-slot ${s.free ? 'vs-venue-slot--free' : 'vs-venue-slot--busy'}`}>
                                   <span className="vs-venue-slot-time">{fmt(s.start)} – {fmt(s.end)}</span>
                                   {s.free
-                                    ? <span className="vs-venue-slot-status">✅ Free</span>
+                                    ? <span className="vs-venue-slot-status">{t('viewSchedule.freeBadge')}</span>
                                     : <span className="vs-venue-slot-status vs-venue-slot-status--busy">
-                                        🔒 {s.courseCode} · {s.type}
+                                        🔒 {s.courseCode} · {t(`schedule.${s.type}`) || s.type}
                                       </span>
                                   }
                                 </div>

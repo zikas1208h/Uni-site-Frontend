@@ -75,13 +75,13 @@ const CreateCourse = () => {
       };
 
       await courseAPI.createCourse(courseData);
-      setSuccess('Course created successfully!');
+      setSuccess(t('createCourse.success'));
 
       setTimeout(() => {
         navigate('/admin/dashboard');
       }, 2000);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to create course');
+      setError(err.response?.data?.message || t('createCourse.error'));
     } finally {
       setLoading(false);
     }
@@ -90,8 +90,8 @@ const CreateCourse = () => {
   return (
     <div className="create-course">
       <div className="create-course-header">
-        <h1>➕ Create New Course</h1>
-        <p>Add a new course to the university system</p>
+        <h1>➕ {t('createCourse.title')}</h1>
+        <p>{t('createCourse.subtitle')}</p>
       </div>
 
       {error && <div className="alert alert-error">{error}</div>}
@@ -99,11 +99,11 @@ const CreateCourse = () => {
 
       <form onSubmit={handleSubmit} className="course-form">
         <div className="form-section">
-          <h2>📚 Course Information</h2>
+          <h2>{t('createCourse.infoSection')}</h2>
 
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="courseCode">Course Code *</label>
+              <label htmlFor="courseCode">{t('createCourse.courseCode')} *</label>
               <input
                 type="text"
                 id="courseCode"
@@ -116,7 +116,7 @@ const CreateCourse = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="courseName">Course Name *</label>
+              <label htmlFor="courseName">{t('createCourse.courseName')} *</label>
               <input
                 type="text"
                 id="courseName"
@@ -130,7 +130,7 @@ const CreateCourse = () => {
           </div>
 
           <div className="form-group">
-            <label htmlFor="description">Description *</label>
+            <label htmlFor="description">{t('createCourse.description')} *</label>
             <textarea
               id="description"
               name="description"
@@ -138,13 +138,13 @@ const CreateCourse = () => {
               onChange={handleChange}
               required
               rows="4"
-              placeholder="Enter course description..."
+              placeholder={t('createCourse.description')}
             />
           </div>
 
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="credits">Credits *</label>
+              <label htmlFor="credits">{t('createCourse.credits')} *</label>
               <input
                 type="number"
                 id="credits"
@@ -158,7 +158,7 @@ const CreateCourse = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="instructor">Instructor *</label>
+              <label htmlFor="instructor">{t('createCourse.instructor')} *</label>
               <input
                 type="text"
                 id="instructor"
@@ -166,7 +166,7 @@ const CreateCourse = () => {
                 value={formData.instructor}
                 onChange={handleChange}
                 required
-                placeholder="e.g., Dr. John Smith"
+                placeholder="Dr. ..."
               />
             </div>
           </div>
@@ -178,20 +178,20 @@ const CreateCourse = () => {
                 onChange={e => setFormData({ ...formData, hasPractical: e.target.checked })}
                 style={{ width:18, height:18, cursor:'pointer' }}
               />
-              <span>🔬 This course has a <strong>Practical Exam</strong> component</span>
+              <span>🔬 <strong>{t('createCourse.hasPractical')}</strong></span>
             </label>
             <small style={{ color:'#64748b', marginTop:4, display:'block', paddingLeft:28 }}>
-              When enabled, a "Practical Exam" slot will appear in the classwork grades for this course.
+              {t('createCourse.hasPracticalHint')}
             </small>
           </div>
         </div>
 
         <div className="form-section">
-          <h2>📅 Schedule Information</h2>
+          <h2>{t('createCourse.scheduleSection')}</h2>
 
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="semester">Semester *</label>
+              <label htmlFor="semester">{t('createCourse.semester')} *</label>
               <select
                 id="semester"
                 name="semester"
@@ -199,14 +199,14 @@ const CreateCourse = () => {
                 onChange={handleChange}
                 required
               >
-                <option value="Fall">Fall</option>
-                <option value="Spring">Spring</option>
-                <option value="Summer">Summer</option>
+                <option value="Fall">{t('common.fall')}</option>
+                <option value="Spring">{t('common.spring')}</option>
+                <option value="Summer">{t('common.summer')}</option>
               </select>
             </div>
 
             <div className="form-group">
-              <label htmlFor="year">Year *</label>
+              <label htmlFor="year">{t('createCourse.year')} *</label>
               <input
                 type="number"
                 id="year"
@@ -221,7 +221,7 @@ const CreateCourse = () => {
           </div>
 
           <div className="form-group">
-            <label>Days of Week *</label>
+            <label>{t('createCourse.daysOfWeek')}</label>
             <div className="days-selector">
               {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => (
                 <label key={day} className="day-checkbox">
@@ -230,14 +230,14 @@ const CreateCourse = () => {
                     checked={formData.scheduleDays.includes(day)}
                     onChange={() => handleDaysChange(day)}
                   />
-                  <span>{day}</span>
+                  <span>{t(`schedule.${day.toLowerCase()}`)}</span>
                 </label>
               ))}
             </div>
           </div>
 
           <div className="form-group">
-            <label htmlFor="scheduleTime">Time *</label>
+            <label htmlFor="scheduleTime">{t('createCourse.timeLabel')}</label>
             <input
               type="text"
               id="scheduleTime"
@@ -245,17 +245,17 @@ const CreateCourse = () => {
               value={formData.scheduleTime}
               onChange={handleChange}
               required
-              placeholder="e.g., 10:00 AM - 11:30 AM"
+              placeholder="10:00 AM - 11:30 AM"
             />
           </div>
         </div>
 
         <div className="form-actions">
           <button type="button" onClick={() => navigate('/admin/dashboard')} className="btn-secondary">
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" disabled={loading} className="btn-primary">
-            {loading ? 'Creating...' : 'Create Course'}
+            {loading ? t('createCourse.saving') : t('createCourse.save')}
           </button>
         </div>
       </form>
