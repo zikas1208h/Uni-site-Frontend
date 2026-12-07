@@ -1,70 +1,81 @@
-# Getting Started with Create React App
+# HNU University Portal — Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
+![TanStack Query](https://img.shields.io/badge/TanStack_Query-v5-FF4154?style=flat-square)
+![i18n](https://img.shields.io/badge/i18n-EN%20%2F%20AR%20RTL-26A69A?style=flat-square)
+![Playwright](https://img.shields.io/badge/Tests-Vitest%20%2B%20Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 
-## Available Scripts
+Modern, bilingual (English & Arabic RTL) React + Vite web application for the **HNU University Portal**.
 
-In the project directory, you can run:
+- **Live Demo:** [https://hnu-portal.vercel.app](https://hnu-portal.vercel.app)
+- **Backend API:** [zikas1208h/Uni-site-2.0](https://github.com/zikas1208h/Uni-site-2.0)
 
-### `npm start`
+---
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Key Features
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- **Role-Based Portals:** Dedicated workflows and route protection for `student`, `doctor`, `assistant`, `admin`, and `superadmin`.
+- **Student Experience:** Dashboard, course registration, assignments, interactive quiz taking, schedule viewer, grade tracking, profile management, guided tour, and draggable dock interface.
+- **Staff & Admin Console:** Course creation, student & staff management, registration period control, schedule configuration, quiz builder & attempt reviews, grade analytics, material uploads, PDF import, Excel/PDF exports (`exceljs`, `jspdf`), and audit logs.
+- **Full Internationalization (EN / AR):** Built with `i18next`, `react-i18next`, and `arabic-persian-reshaper` for full RTL layout and PDF rendering support, verified with `scripts/audit-i18n.mjs`.
+- **Security & Performance:** RAM-only auth token handling, React Error Boundaries, TanStack Query caching, Vite 8 + Oxc fast builds, and Vercel same-origin `/api` proxy for cross-browser cookie/Safari reliability.
+- **Automated Quality Checks:** Unit testing with **Vitest**, E2E browser testing with **Playwright**, and strict zero-warning **ESLint** checks.
 
-### `npm test`
+---
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Tech Stack
 
-### `npm run build`
+| Category | Tools |
+| :--- | :--- |
+| **Core** | React 18, React Router 7, Vite 8 (Oxc) |
+| **Data & HTTP** | TanStack React Query, Axios |
+| **Localization** | i18next, react-i18next, arabic-persian-reshaper |
+| **Exports & UI** | Lucide React, ExcelJS, jsPDF, jsPDF-AutoTable, Vercel Analytics |
+| **Testing & Lint** | Vitest, Playwright, ESLint |
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+---
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Project Structure
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```text
+├── e2e/          # Playwright end-to-end tests
+├── public/       # Static assets
+├── scripts/      # i18n audit & build utilities
+├── src/
+│   ├── components/  # Reusable UI components & modals
+│   ├── context/     # Auth, theme & app state contexts
+│   ├── i18n/        # English & Arabic translation resources
+│   ├── pages/       # Student & Admin route views
+│   ├── services/    # API service modules
+│   ├── styles/      # Monochrome Liquid Glass styling & themes
+│   └── utils/       # Client helpers & formatters
+├── vercel.json   # SPA rewrites, cache headers & /api proxy
+└── vite.config.mjs
+```
 
-### `npm run eject`
+---
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## Local Setup
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Prerequisites
+- Node.js `>= 18.0.0`
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+### Commands
+```bash
+git clone https://github.com/zikas1208h/Uni-site-Frontend.git
+cd Uni-site-Frontend
+npm install
+cp .env.example .env
+# Configure VITE_API_URL / REACT_APP_API_URL in .env
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+npm run dev        # Start Vite dev server on http://localhost:3000
+npm run build      # Production build
+npm test           # Run Vitest unit tests
+npx playwright test # Run Playwright E2E suite
+```
 
-## Learn More
+---
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Author
+**Mazen Hossam** — [Zikas1208h@gmail.com](mailto:Zikas1208h@gmail.com)
